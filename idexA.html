@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYPE // 3D — Luyện Gõ Nhanh Song Ngữ & Địa Danh Việt Nam Cũ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       STRICT MONOCHROME DESIGN TOKENS (DARK NOIR & LIGHT PAPER)
+       ========================================================================== */
+    :root {
+      --bg-primary: #050505;
+      --bg-surface: #0a0a0a;
+      --bg-elevated: #111111;
+      --text-primary: #fafafa;
+      --text-secondary: #a3a3a3;
+      --text-untyped: #525252;
+      --border-hairline: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.35);
+      --inv-bg: #fafafa;
+      --inv-text: #050505;
+      --caret-color: #fafafa;
+      --shadow-card: 0 24px 64px rgba(0, 0, 0, 0.75);
+    }
+
+    html.light-paper {
+      --bg-primary: #fafafa;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f3f3f3;
+      --text-primary: #080808;
+      --text-secondary: #525252;
+      --text-untyped: #a3a3a3;
+      --border-hairline: rgba(0, 0, 0, 0.14);
+      --border-strong: rgba(0, 0, 0, 0.35);
+      --inv-bg: #080808;
+      --inv-text: #fafafa;
+      --caret-color: #080808;
+      --shadow-card: 0 24px 64px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: background-color 0.28s cubic-bezier(0.16, 1, 0.3, 1), color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .hairline {
+      border-color: var(--border-hairline);
+    }
+
+    .surface {
+      background-color: var(--bg-surface);
+    }
+
+    .elevated {
+      background-color: var(--bg-elevated);
+    }
+
+    /* ==========================================================================
+       3D PERSPECTIVE STAGE & HARDWARE-ACCELERATED CARD MOTION
+       ========================================================================== */
+    .stage-3d {
+      perspective: 1200px;
+      transform-style: preserve-3d;
+    }
+
+    .typing-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.2s ease,
+                  background-color 0.28s ease;
+    }
+
+    .typing-card.is-focused {
+      border-color: var(--border-strong);
+    }
+
+    /* 3D Exit & Enter Transitions */
+    .typing-card.card-exit {
+      transform: rotateX(18deg) translate3d(0, -24px, -70px) !important;
+      opacity: 0 !important;
+      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease !important;
+    }
+
+    .typing-card.card-enter-prepare {
+      transform: rotateX(-18deg) translate3d(0, 24px, -70px) !important;
+      opacity: 0 !important;
+      transition: none !important;
+    }
+
+    .typing-card.card-enter-active {
+      transform: rotateX(0deg) translate3d(0, 0, 0);
+      opacity: 1;
+      transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+    }
+
+    /* Staggered Reveal Elements Inside Card */
+    .stagger-item {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .stagger-item.revealed {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* ==========================================================================
+       TYPING CHARACTER DIFF & SMOOTH GLIDING CARET
+       ========================================================================== */
+    .char-span {
+      position: relative;
+      display: inline;
+      color: var(--text-untyped);
+      transition: color 0.08s ease, background-color 0.08s ease;
+      white-space: pre-wrap;
+    }
+
+    .char-span.correct {
+      color: var(--text-primary);
+    }
+
+    .char-span.composing {
+      color: var(--text-primary);
+      border-bottom: 2px dotted var(--text-primary);
+    }
+
+    .char-span.error {
+      background-color: var(--inv-bg);
+      color: var(--inv-text);
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+
+    /* Micro-shake on typo */
+    @keyframes microShake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      25% { transform: translate3d(-4px, 0, 0); }
+      50% { transform: translate3d(4px, 0, 0); }
+      75% { transform: translate3d(-2px, 0, 0); }
+    }
+
+    .shake-error {
+      animation: microShake 0.18s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Smooth Gliding Caret */
+    #gliding-caret {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2.5px;
+      border-radius: 2px;
+      background-color: var(--caret-color);
+      pointer-events: none;
+      will-change: transform, height;
+      transition: transform 0.075s cubic-bezier(0.16, 1, 0.3, 1), height 0.075s ease, opacity 0.15s ease;
+      z-index: 10;
+    }
+
+    @keyframes caretBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.25; }
+    }
+
+    #gliding-caret.idle {
+      animation: caretBlink 1.05s infinite;
+    }
+
+    /* Meaning 3D Unfold (for "Hiện khi gõ xong") */
+    .meaning-box {
+      transition: filter 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+      transform-origin: top center;
+    }
+
+    .meaning-box.hidden-meaning {
+      filter: blur(8px);
+      opacity: 0.18;
+      transform: rotateX(-22deg) scale(0.98);
+      user-select: none;
+    }
+
+    .meaning-box.unfolded {
+      filter: blur(0px);
+      opacity: 1;
+      transform: rotateX(0deg) scale(1);
+    }
+
+    /* Monochrome Buttons & Active States */
+    .mono-btn {
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+    }
+
+    .mono-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .mono-btn.active {
+      background-color: var(--inv-bg);
+      color: var(--inv-text);
+      border-color: var(--inv-bg);
+      font-weight: 500;
+    }
+
+    /* Countdown Progress Bar */
+    #countdown-bar-fill {
+      background-color: var(--text-primary);
+      transform-origin: left center;
+      will-change: transform;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-hairline);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-neutral-500 selection:text-white">
+
+  <!-- ========================================================================
+       HEADER / TOP CONTROL BAR
+       ======================================================================== -->
+  <header class="w-full border-b hairline px-4 sm:px-6 py-3.5 sticky top-0 z-30 backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-primary) 88%, transparent);">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-7 h-7 rounded-md flex items-center justify-center font-mono text-xs font-semibold border hairline" style="background-color: var(--inv-bg); color: var(--inv-text);">
+          3D
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-none">TYPE // 3D</h1>
+          <p class="text-[11px] font-mono mt-0.5" style="color: var(--text-secondary);">LUYỆN GÕ NHANH SONG NGỮ & ĐỊA DANH CŨ</p>
+        </div>
+      </div>
+
+      <!-- Utility Toggles -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <!-- Sound Toggle -->
+        <button id="btn-sound" class="mono-btn px-2.5 py-1.5 rounded-lg text-xs font-mono flex items-center gap-1.5" title="Âm thanh phím cơ tối giản">
+          <span id="sound-dot" class="w-1.5 h-1.5 rounded-full bg-current"></span>
+          <span>Âm thanh: <b id="sound-label">BẬT</b></span>
+        </button>
+
+        <!-- 3D Tilt Toggle -->
+        <button id="btn-tilt" class="mono-btn px-2.5 py-1.5 rounded-lg text-xs font-mono" title="Bật/Tắt hiệu ứng nghiêng 3D theo chuột">
+          3D: <b id="tilt-label">BẬT</b>
+        </button>
+
+        <!-- Order Toggle -->
+        <button id="btn-order" class="mono-btn px-2.5 py-1.5 rounded-lg text-xs font-mono" title="Thứ tự hiển thị">
+          Thứ tự: <b id="order-label">NGẪU NHIÊN</b>
+        </button>
+
+        <!-- Theme Invert Toggle -->
+        <button id="btn-theme" class="mono-btn px-2.5 py-1.5 rounded-lg text-xs font-mono flex items-center gap-1.5" title="Đảo ngược màu Trắng / Đen">
+          <span id="theme-label">ĐEN</span>
+          <span class="opacity-50">/</span>
+          <span>TRẮNG</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN WORKSPACE
+       ======================================================================== -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-7 flex flex-col gap-5">
+
+    <!-- MODE & SUB-MODE SELECTOR -->
+    <section class="flex flex-col gap-3">
+      <!-- Primary Language Mode Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex p-1 rounded-xl border hairline surface gap-1">
+          <button id="mode-vn" class="mono-btn active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium border-0">
+            TIẾNG VIỆT (Địa danh cũ)
+          </button>
+          <button id="mode-en" class="mono-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium border-0">
+            TIẾNG ANH (Song ngữ)
+          </button>
+        </div>
+
+        <!-- Deck Count Badge -->
+        <div class="flex items-center gap-2 text-xs font-mono" style="color: var(--text-secondary);">
+          <span class="px-2.5 py-1 rounded-lg border hairline surface" id="deck-badge">Đang tải dữ liệu...</span>
+          <span class="px-2.5 py-1 rounded-lg border hairline surface" id="deck-progress">1 / 63</span>
+        </div>
+      </div>
+
+      <!-- Sub-modes & Controls Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <!-- Sub-mode Pills -->
+        <div id="submode-container" class="flex flex-wrap items-center gap-1.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+
+        <!-- English Meaning Toggle (Visible only in EN mode) -->
+        <div id="meaning-control" class="hidden items-center gap-1.5 text-xs">
+          <span class="font-mono" style="color: var(--text-secondary);">Nghĩa TV:</span>
+          <div class="inline-flex p-0.5 rounded-lg border hairline surface gap-0.5">
+            <button data-meaning="always" class="meaning-btn mono-btn active px-2.5 py-1 rounded-md text-[11px] border-0">Luôn hiện</button>
+            <button data-meaning="after" class="meaning-btn mono-btn px-2.5 py-1 rounded-md text-[11px] border-0">Hiện khi gõ xong</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-Next Delay Selector -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs border-t hairline pt-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-mono mr-1" style="color: var(--text-secondary);">Chờ chuyển câu:</span>
+          <button data-delay="0" class="delay-btn mono-btn px-2.5 py-1 rounded-md font-mono text-[11px]">0s (Tức thì)</button>
+          <button data-delay="600" class="delay-btn mono-btn px-2.5 py-1 rounded-md font-mono text-[11px]">0.6s</button>
+          <button data-delay="1200" class="delay-btn mono-btn active px-2.5 py-1 rounded-md font-mono text-[11px]">1.2s</button>
+          <button data-delay="2000" class="delay-btn mono-btn px-2.5 py-1 rounded-md font-mono text-[11px]">2.0s</button>
+          <button data-delay="-1" class="delay-btn mono-btn px-2.5 py-1 rounded-md font-mono text-[11px]">Thủ công (Enter/Space)</button>
+        </div>
+
+        <div class="flex items-center gap-2 font-mono text-[11px]" style="color: var(--text-secondary);">
+          <button id="btn-skip" class="mono-btn px-2.5 py-1 rounded-md">Bỏ qua (Tab)</button>
+          <button id="btn-reset-stats" class="mono-btn px-2.5 py-1 rounded-md">Đặt lại chỉ số</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3D PERSPECTIVE TYPING STAGE
+         ====================================================================== -->
+    <section id="typing-stage" class="stage-3d relative w-full my-1 cursor-text" aria-label="Khu vực luyện gõ">
+      <!-- Invisible IME-compatible Input -->
+      <input
+        id="ime-input"
+        type="text"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Nhập văn bản luyện gõ"
+        class="fixed opacity-0 pointer-events-none w-1 h-1 -top-10 -left-10"
+      />
+
+      <!-- 3D Typing Card -->
+      <div id="typing-card" class="typing-card rounded-2xl p-6 sm:p-10 md:p-12 min-h-[250px] sm:min-h-[280px] flex flex-col justify-between relative">
+        <!-- Top Row inside Card: Tag Badge + Stopwatch -->
+        <div class="flex items-center justify-between gap-3 mb-6">
+          <div id="card-badge" class="stagger-item inline-flex items-center gap-2 px-2.5 py-1 rounded-md border hairline text-[11px] font-mono uppercase tracking-wider" style="color: var(--text-secondary);">
+            <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--text-primary);"></span>
+            <span id="card-category">ĐỊA DANH CŨ</span>
+          </div>
+
+          <!-- Per-item Live Stopwatch -->
+          <div class="flex items-center gap-3 font-mono text-xs">
+            <span id="item-status" class="px-2 py-0.5 rounded border hairline text-[11px] uppercase tracking-wider" style="color: var(--text-secondary);">Sẵn sàng</span>
+            <span id="item-timer" class="text-sm sm:text-base font-semibold tabular-nums">0.00s</span>
+          </div>
+        </div>
+
+        <!-- Center Target Text Area -->
+        <div class="relative my-2">
+          <!-- Gliding Caret -->
+          <div id="gliding-caret" class="idle"></div>
+
+          <!-- Rendered Target Characters -->
+          <div
+            id="target-text"
+            class="stagger-item text-2xl sm:text-3xl md:text-4xl font-medium leading-relaxed tracking-tight break-words select-none relative"
+          ></div>
+        </div>
+
+        <!-- Bottom Subtitle / Vietnamese Translation -->
+        <div class="mt-6 pt-5 border-t hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div id="card-subtitle-wrap" class="stagger-item meaning-box flex-1">
+            <div id="card-subtitle-label" class="text-[10px] font-mono uppercase tracking-widest mb-1" style="color: var(--text-secondary);">
+              ĐƠN VỊ HÀNH CHÍNH CŨ
+            </div>
+            <div id="card-subtitle" class="text-sm sm:text-base font-normal" style="color: var(--text-secondary);">
+              —
+            </div>
+          </div>
+
+          <!-- Completion Prompt / Item WPM Result -->
+          <div id="item-result-box" class="hidden items-center gap-3 font-mono text-xs shrink-0">
+            <span class="px-2.5 py-1 rounded-md border hairline" style="background-color: var(--inv-bg); color: var(--inv-text);" id="item-wpm-badge">0 WPM</span>
+            <span id="manual-next-hint" class="hidden text-[11px]" style="color: var(--text-secondary);">Nhấn Enter / Space →</span>
+          </div>
+        </div>
+
+        <!-- Focus Hint Overlay (only when unfocused) -->
+        <div id="focus-hint" class="hidden absolute inset-0 rounded-2xl backdrop-blur-[2px] flex items-center justify-center z-20 cursor-pointer" style="background-color: color-mix(in srgb, var(--bg-surface) 75%, transparent);">
+          <div class="px-4 py-2 rounded-xl border hairline surface text-xs font-mono tracking-wide shadow-lg">
+            NHẤP VÀO ĐÂY HOẶC GÕ PHÍM BẤT KỲ ĐỂ TIẾP TỤC
+          </div>
+        </div>
+      </div>
+
+      <!-- Countdown Progress Bar (Shown during Auto-Next wait window) -->
+      <div id="countdown-container" class="w-full h-1 mt-3 rounded-full overflow-hidden opacity-0 transition-opacity duration-200" style="background-color: var(--border-hairline);">
+        <div id="countdown-bar-fill" class="w-full h-full"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         LIVE KEYSTROKE SYNC INDICATOR BAR
+         ====================================================================== -->
+    <section class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl border hairline surface font-mono text-[11px]" style="color: var(--text-secondary);">
+      <div class="flex items-center gap-3">
+        <span class="flex items-center gap-1.5">
+          <span id="sync-led" class="w-2 h-2 rounded-full transition-transform duration-75" style="background-color: var(--text-primary); opacity: 0.35;"></span>
+          <span>ĐỒNG BỘ PHÍM:</span>
+          <b id="last-key-display" style="color: var(--text-primary);">—</b>
+        </span>
+        <span class="opacity-30">|</span>
+        <span>ĐỘ TRỄ: <b id="key-latency" style="color: var(--text-primary);">0 ms</b></span>
+        <span class="opacity-30 hidden sm:inline">|</span>
+        <span class="hidden sm:inline">IME: <b id="ime-state" style="color: var(--text-primary);">SẴN SÀNG</b></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span>Kỷ lục WPM: <b id="best-wpm" style="color: var(--text-primary);">0</b></span>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         MINIMALIST TELEMETRY HUD
+         ====================================================================== -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+      <div class="p-3.5 rounded-xl border hairline surface">
+        <div class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--text-secondary);">WPM</div>
+        <div id="stat-wpm" class="text-xl sm:text-2xl font-mono font-semibold mt-1 tabular-nums">0</div>
+      </div>
+      <div class="p-3.5 rounded-xl border hairline surface">
+        <div class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--text-secondary);">CPM</div>
+        <div id="stat-cpm" class="text-xl sm:text-2xl font-mono font-semibold mt-1 tabular-nums">0</div>
+      </div>
+      <div class="p-3.5 rounded-xl border hairline surface">
+        <div class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--text-secondary);">CHÍNH XÁC</div>
+        <div id="stat-acc" class="text-xl sm:text-2xl font-mono font-semibold mt-1 tabular-nums">100%</div>
+      </div>
+      <div class="p-3.5 rounded-xl border hairline surface">
+        <div class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--text-secondary);">CÂU VỪA GÕ</div>
+        <div id="stat-last-time" class="text-xl sm:text-2xl font-mono font-semibold mt-1 tabular-nums">0.00s</div>
+      </div>
+      <div class="p-3.5 rounded-xl border hairline surface">
+        <div class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--text-secondary);">CHUỖI (STREAK)</div>
+        <div id="stat-streak" class="text-xl sm:text-2xl font-mono font-semibold mt-1 tabular-nums">0</div>
+      </div>
+      <div class="p-3.5 rounded-xl border hairline surface">
+        <div class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--text-secondary);">HOÀN THÀNH</div>
+        <div id="stat-completed" class="text-xl sm:text-2xl font-mono font-semibold mt-1 tabular-nums">0</div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         RECENT HISTORY STRIP (LAST 8 COMPLETED ITEMS)
+         ====================================================================== -->
+    <section class="border-t hairline pt-4">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-xs font-mono uppercase tracking-wider" style="color: var(--text-secondary);">Lịch sử gần đây (8 mục mới nhất)</h2>
+        <span class="text-[11px] font-mono" style="color: var(--text-secondary);">Tab: Bỏ qua • Enter/Space: Chuyển nhanh khi đang chờ</span>
+      </div>
+      <div id="history-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <div class="col-span-full text-xs font-mono py-3 text-center border border-dashed hairline rounded-xl" style="color: var(--text-secondary);">
+          Chưa có mục nào hoàn thành. Hãy bắt đầu gõ ngay!
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ==========================================================================
+       1. MOTION & BEHAVIOR CONFIGURATION (Dễ dàng tinh chỉnh)
+       ========================================================================== */
+    const MOTION_CONFIG = {
+      cardExitDurationMs: 240,     // Thời gian hiệu ứng lật 3D thoát thẻ cũ
+      staggerBadgeMs: 70,          // Độ trễ hiện nhãn danh mục
+      staggerSubtitleMs: 130,      // Độ trễ hiện nghĩa tiếng Việt / phụ đề
+      maxTiltDeg: 4.5,             // Độ nghiêng 3D tối đa theo con trỏ chuột
+      defaultAutoNextMs: 1200,     // Thời gian chờ chuyển câu mặc định (ms)
+      enableSoundByDefault: true,  // Âm thanh phím cơ tối giản
+      enableTiltByDefault: true,   // Hiệu ứng nghiêng 3D mặc định
+    };
+
+    /* ==========================================================================
+       2. DATA MODULE 1: TIẾNG VIỆT (63 TỈNH THÀNH CŨ + 350+ QUẬN/HUYỆN CŨ + PHỐ + CÂU)
+       ========================================================================== */
+    // Toàn bộ 63 tỉnh, thành phố trực thuộc trung ương giai đoạn cũ TRƯỚC sáp nhập
+    const VN_PROVINCES_63 = [
+      ["Hà Nội", "Đồng bằng sông Hồng — Thủ đô (Đơn vị hành chính cũ)"],
+      ["TP. Hồ Chí Minh", "Đông Nam Bộ — Thành phố trực thuộc TW (Cũ)"],
+      ["Hải Phòng", "Đồng bằng sông Hồng — Thành phố trực thuộc TW (Cũ)"],
+      ["Đà Nẵng", "Nam Trung Bộ — Thành phố trực thuộc TW (Cũ)"],
+      ["Cần Thơ", "Đồng bằng sông Cửu Long — Thành phố trực thuộc TW (Cũ)"],
+      ["Hà Giang", "Đông Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Cao Bằng", "Đông Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Bắc Kạn", "Đông Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Tuyên Quang", "Đông Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Lào Cai", "Tây Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Điện Biên", "Tây Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Lai Châu", "Tây Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Sơn La", "Tây Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Yên Bái", "Tây Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Hòa Bình", "Tây Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Thái Nguyên", "Đông Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Lạng Sơn", "Đông Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Quảng Ninh", "Đông Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Bắc Giang", "Đông Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Phú Thọ", "Đông Bắc Bộ — Tỉnh giai đoạn cũ"],
+      ["Vĩnh Phúc", "Đồng bằng sông Hồng — Tỉnh giai đoạn cũ"],
+      ["Bắc Ninh", "Đồng bằng sông Hồng — Tỉnh giai đoạn cũ"],
+      ["Hải Dương", "Đồng bằng sông Hồng — Tỉnh giai đoạn cũ"],
+      ["Hưng Yên", "Đồng bằng sông Hồng — Tỉnh giai đoạn cũ"],
+      ["Thái Bình", "Đồng bằng sông Hồng — Tỉnh giai đoạn cũ"],
+      ["Hà Nam", "Đồng bằng sông Hồng — Tỉnh giai đoạn cũ"],
+      ["Nam Định", "Đồng bằng sông Hồng — Tỉnh giai đoạn cũ"],
+      ["Ninh Bình", "Đồng bằng sông Hồng — Tỉnh giai đoạn cũ"],
+      ["Thanh Hóa", "Bắc Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Nghệ An", "Bắc Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Hà Tĩnh", "Bắc Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Quảng Bình", "Bắc Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Quảng Trị", "Bắc Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Thừa Thiên Huế", "Bắc Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Quảng Nam", "Nam Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Quảng Ngãi", "Nam Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Bình Định", "Nam Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Phú Yên", "Nam Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Khánh Hòa", "Nam Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Ninh Thuận", "Nam Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Bình Thuận", "Nam Trung Bộ — Tỉnh giai đoạn cũ"],
+      ["Kon Tum", "Tây Nguyên — Tỉnh giai đoạn cũ"],
+      ["Gia Lai", "Tây Nguyên — Tỉnh giai đoạn cũ"],
+      ["Đắk Lắk", "Tây Nguyên — Tỉnh giai đoạn cũ"],
+      ["Đắk Nông", "Tây Nguyên — Tỉnh giai đoạn cũ"],
+      ["Lâm Đồng", "Tây Nguyên — Tỉnh giai đoạn cũ"],
+      ["Bình Phước", "Đông Nam Bộ — Tỉnh giai đoạn cũ"],
+      ["Tây Ninh", "Đông Nam Bộ — Tỉnh giai đoạn cũ"],
+      ["Bình Dương", "Đông Nam Bộ — Tỉnh giai đoạn cũ"],
+      ["Đồng Nai", "Đông Nam Bộ — Tỉnh giai đoạn cũ"],
+      ["Bà Rịa - Vũng Tàu", "Đông Nam Bộ — Tỉnh giai đoạn cũ"],
+      ["Long An", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Tiền Giang", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Bến Tre", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Trà Vinh", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Vĩnh Long", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Đồng Tháp", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["An Giang", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Kiên Giang", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Hậu Giang", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Sóc Trăng", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Bạc Liêu", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"],
+      ["Cà Mau", "Đồng bằng sông Cửu Long — Tỉnh giai đoạn cũ"]
+    ];
+
+    // Hơn 360 Quận, Huyện, Thị xã, Thành phố thuộc tỉnh giai đoạn cũ phủ khắp 63 tỉnh thành
+    const VN_DISTRICTS_BY_PROVINCE = {
+      "Hà Nội": ["Quận Ba Đình","Quận Hoàn Kiếm","Quận Tây Hồ","Quận Long Biên","Quận Cầu Giấy","Quận Đống Đa","Quận Hai Bà Trưng","Quận Hoàng Mai","Quận Thanh Xuân","Quận Hà Đông","Quận Bắc Từ Liêm","Quận Nam Từ Liêm","Thị xã Sơn Tây","Huyện Đông Anh","Huyện Gia Lâm","Huyện Sóc Sơn","Huyện Thanh Trì","Huyện Hoài Đức","Huyện Đan Phượng","Huyện Chương Mỹ","Huyện Quốc Oai","Huyện Thạch Thất","Huyện Thường Tín","Huyện Phú Xuyên","Huyện Mê Linh","Huyện Ba Vì","Huyện Phúc Thọ","Huyện Thanh Oai","Huyện Ứng Hòa","Huyện Mỹ Đức"],
+      "TP. Hồ Chí Minh": ["Quận 1","Quận 3","Quận 4","Quận 5","Quận 6","Quận 7","Quận 8","Quận 10","Quận 11","Quận 12","Quận Bình Thạnh","Quận Gò Vấp","Quận Phú Nhuận","Quận Tân Bình","Quận Tân Phú","Quận Bình Tân","Thành phố Thủ Đức","Huyện Củ Chi","Huyện Hóc Môn","Huyện Bình Chánh","Huyện Nhà Bè","Huyện Cần Giờ"],
+      "Hải Phòng": ["Quận Hồng Bàng","Quận Ngô Quyền","Quận Lê Chân","Quận Hải An","Quận Kiến An","Quận Đồ Sơn","Quận Dương Kinh","Huyện Thủy Nguyên","Huyện An Dương","Huyện An Lão","Huyện Kiến Thụy","Huyện Tiên Lãng","Huyện Vĩnh Bảo","Huyện Cát Hải"],
+      "Đà Nẵng": ["Quận Hải Châu","Quận Thanh Khê","Quận Sơn Trà","Quận Ngũ Hành Sơn","Quận Liên Chiểu","Quận Cẩm Lệ","Huyện Hòa Vang"],
+      "Cần Thơ": ["Quận Ninh Kiều","Quận Bình Thủy","Quận Cái Răng","Quận Ô Môn","Quận Thốt Nốt","Huyện Phong Điền","Huyện Cờ Đỏ","Huyện Vĩnh Thạnh","Huyện Thới Lai"],
+      "Hà Giang": ["Thành phố Hà Giang","Huyện Đồng Văn","Huyện Mèo Vạc","Huyện Yên Minh","Huyện Quản Bạ","Huyện Vị Xuyên","Huyện Hoàng Su Phì","Huyện Xín Mần","Huyện Bắc Quang"],
+      "Cao Bằng": ["Thành phố Cao Bằng","Huyện Trùng Khánh","Huyện Bảo Lạc","Huyện Bảo Lâm","Huyện Hòa An","Huyện Quảng Hòa","Huyện Thạch An"],
+      "Bắc Kạn": ["Thành phố Bắc Kạn","Huyện Ba Bể","Huyện Chợ Đồn","Huyện Chợ Mới","Huyện Na Rì","Huyện Ngân Sơn"],
+      "Tuyên Quang": ["Thành phố Tuyên Quang","Huyện Na Hang","Huyện Lâm Bình","Huyện Chiêm Hóa","Huyện Hàm Yên","Huyện Yên Sơn","Huyện Sơn Dương"],
+      "Lào Cai": ["Thành phố Lào Cai","Thị xã Sa Pa","Huyện Bảo Thắng","Huyện Bát Xát","Huyện Bắc Hà","Huyện Bảo Yên","Huyện Mường Khương","Huyện Si Ma Cai","Huyện Văn Bàn"],
+      "Điện Biên": ["Thành phố Điện Biên Phủ","Thị xã Mường Lay","Huyện Mường Nhé","Huyện Mường Chà","Huyện Tủa Chùa","Huyện Tuần Giáo","Huyện Điện Biên Đông"],
+      "Lai Châu": ["Thành phố Lai Châu","Huyện Tam Đường","Huyện Mường Tè","Huyện Sìn Hồ","Huyện Phong Thổ","Huyện Than Uyên","Huyện Tân Uyên"],
+      "Sơn La": ["Thành phố Sơn La","Huyện Mộc Châu","Huyện Thuận Châu","Huyện Quỳnh Nhai","Huyện Mường La","Huyện Bắc Yên","Huyện Phù Yên","Huyện Mai Sơn","Huyện Yên Châu","Huyện Sông Mã"],
+      "Yên Bái": ["Thành phố Yên Bái","Thị xã Nghĩa Lộ","Huyện Mù Cang Chải","Huyện Trạm Tấu","Huyện Văn Chấn","Huyện Văn Yên","Huyện Lục Yên","Huyện Trấn Yên"],
+      "Hòa Bình": ["Thành phố Hòa Bình","Huyện Mai Châu","Huyện Lương Sơn","Huyện Kỳ Sơn","Huyện Kim Bôi","Huyện Cao Phong","Huyện Tân Lạc","Huyện Lạc Sơn","Huyện Đà Bắc"],
+      "Thái Nguyên": ["Thành phố Thái Nguyên","Thành phố Sông Công","Thành phố Phổ Yên","Huyện Đại Từ","Huyện Định Hóa","Huyện Phú Bình","Huyện Phú Lương","Huyện Võ Nhai"],
+      "Lạng Sơn": ["Thành phố Lạng Sơn","Huyện Cao Lộc","Huyện Hữu Lũng","Huyện Chi Lăng","Huyện Lộc Bình","Huyện Văn Lãng","Huyện Bắc Sơn","Huyện Tràng Định"],
+      "Quảng Ninh": ["Thành phố Hạ Long","Thành phố Cẩm Phả","Thành phố Uông Bí","Thành phố Móng Cái","Thị xã Quảng Yên","Thị xã Đông Triều","Huyện Vân Đồn","Huyện Cô Tô","Huyện Tiên Yên","Huyện Bình Liêu"],
+      "Bắc Giang": ["Thành phố Bắc Giang","Thị xã Việt Yên","Huyện Yên Thế","Huyện Tân Yên","Huyện Lạng Giang","Huyện Lục Nam","Huyện Lục Ngạn","Huyện Sơn Động","Huyện Hiệp Hòa"],
+      "Phú Thọ": ["Thành phố Việt Trì","Thị xã Phú Thọ","Huyện Lâm Thao","Huyện Phù Ninh","Huyện Thanh Ba","Huyện Đoan Hùng","Huyện Hạ Hòa","Huyện Cẩm Khê","Huyện Thanh Thủy","Huyện Tân Sơn"],
+      "Vĩnh Phúc": ["Thành phố Vĩnh Yên","Thành phố Phúc Yên","Huyện Tam Đảo","Huyện Tam Dương","Huyện Bình Xuyên","Huyện Yên Lạc","Huyện Vĩnh Tường","Huyện Lập Thạch"],
+      "Bắc Ninh": ["Thành phố Bắc Ninh","Thành phố Từ Sơn","Thị xã Quế Võ","Thị xã Thuận Thành","Huyện Yên Phong","Huyện Tiên Du","Huyện Gia Bình","Huyện Lương Tài"],
+      "Hải Dương": ["Thành phố Hải Dương","Thành phố Chí Linh","Thị xã Kinh Môn","Huyện Nam Sách","Huyện Kim Thành","Huyện Thanh Hà","Huyện Cẩm Giàng","Huyện Bình Giang","Huyện Gia Lộc","Huyện Tứ Kỳ","Huyện Ninh Giang"],
+      "Hưng Yên": ["Thành phố Hưng Yên","Thị xã Mỹ Hào","Huyện Văn Lâm","Huyện Văn Giang","Huyện Yên Mỹ","Huyện Khoái Châu","Huyện Ân Thi","Huyện Kim Động","Huyện Phù Cừ"],
+      "Thái Bình": ["Thành phố Thái Bình","Huyện Quỳnh Phụ","Huyện Hưng Hà","Huyện Đông Hưng","Huyện Thái Thụy","Huyện Tiền Hải","Huyện Kiến Xương","Huyện Vũ Thư"],
+      "Hà Nam": ["Thành phố Phủ Lý","Thị xã Duy Tiên","Huyện Kim Bảng","Huyện Thanh Liêm","Huyện Bình Lục","Huyện Lý Nhân"],
+      "Nam Định": ["Thành phố Nam Định","Huyện Mỹ Lộc","Huyện Vụ Bản","Huyện Ý Yên","Huyện Nghĩa Hưng","Huyện Nam Trực","Huyện Trực Ninh","Huyện Xuân Trường","Huyện Giao Thủy","Huyện Hải Hậu"],
+      "Ninh Bình": ["Thành phố Ninh Bình","Thành phố Tam Điệp","Huyện Nho Quan","Huyện Gia Viễn","Huyện Hoa Lư","Huyện Yên Khánh","Huyện Kim Sơn","Huyện Yên Mô"],
+      "Thanh Hóa": ["Thành phố Thanh Hóa","Thành phố Sầm Sơn","Thị xã Bỉm Sơn","Thị xã Nghi Sơn","Huyện Hoằng Hóa","Huyện Quảng Xương","Huyện Tĩnh Gia","Huyện Thọ Xuân","Huyện Triệu Sơn","Huyện Nông Cống","Huyện Ngọc Lặc","Huyện Bá Thước"],
+      "Nghệ An": ["Thành phố Vinh","Thị xã Cửa Lò","Thị xã Thái Hòa","Thị xã Hoàng Mai","Huyện Nam Đàn","Huyện Diễn Châu","Huyện Quỳnh Lưu","Huyện Yên Thành","Huyện Đô Lương","Huyện Nghi Lộc","Huyện Hưng Nguyên","Huyện Con Cuông"],
+      "Hà Tĩnh": ["Thành phố Hà Tĩnh","Thị xã Hồng Lĩnh","Thị xã Kỳ Anh","Huyện Hương Sơn","Huyện Đức Thọ","Huyện Nghi Xuân","Huyện Can Lộc","Huyện Thạch Hà","Huyện Cẩm Xuyên","Huyện Hương Khê"],
+      "Quảng Bình": ["Thành phố Đồng Hới","Thị xã Ba Đồn","Huyện Bố Trạch","Huyện Quảng Ninh","Huyện Lệ Thủy","Huyện Quảng Trạch","Huyện Tuyên Hóa","Huyện Minh Hóa"],
+      "Quảng Trị": ["Thành phố Đông Hà","Thị xã Quảng Trị","Huyện Vĩnh Linh","Huyện Gio Linh","Huyện Cam Lộ","Huyện Triệu Phong","Huyện Hải Lăng","Huyện Hướng Hóa"],
+      "Thừa Thiên Huế": ["Thành phố Huế","Thị xã Hương Thủy","Thị xã Hương Trà","Huyện Phong Điền","Huyện Quảng Điền","Huyện Phú Vang","Huyện Phú Lộc","Huyện A Lưới","Huyện Nam Đông"],
+      "Quảng Nam": ["Thành phố Tam Kỳ","Thành phố Hội An","Thị xã Điện Bàn","Huyện Đại Lộc","Huyện Duy Xuyên","Huyện Quế Sơn","Huyện Thăng Bình","Huyện Núi Thành","Huyện Tiên Phước"],
+      "Quảng Ngãi": ["Thành phố Quảng Ngãi","Thị xã Đức Phổ","Huyện Bình Sơn","Huyện Sơn Tịnh","Huyện Tư Nghĩa","Huyện Mộ Đức","Huyện Nghĩa Hành","Huyện Lý Sơn"],
+      "Bình Định": ["Thành phố Quy Nhơn","Thị xã An Nhơn","Thị xã Hoài Nhơn","Huyện Tuy Phước","Huyện Phù Cát","Huyện Phù Mỹ","Huyện Tây Sơn","Huyện Hoài Ân"],
+      "Phú Yên": ["Thành phố Tuy Hòa","Thị xã Sông Cầu","Thị xã Đông Hòa","Huyện Tuy An","Huyện Phú Hòa","Huyện Tây Hòa","Huyện Sơn Hòa"],
+      "Khánh Hòa": ["Thành phố Nha Trang","Thành phố Cam Ranh","Thị xã Ninh Hòa","Huyện Vạn Ninh","Huyện Diên Khánh","Huyện Cam Lâm","Huyện Khánh Vĩnh"],
+      "Ninh Thuận": ["Thành phố Phan Rang - Tháp Chàm","Huyện Ninh Hải","Huyện Ninh Phước","Huyện Ninh Sơn","Huyện Thuận Bắc","Huyện Thuận Nam"],
+      "Bình Thuận": ["Thành phố Phan Thiết","Thị xã La Gi","Huyện Tuy Phong","Huyện Bắc Bình","Huyện Hàm Thuận Bắc","Huyện Hàm Thuận Nam","Huyện Đức Linh","Huyện Phú Quý"],
+      "Kon Tum": ["Thành phố Kon Tum","Huyện Đắk Glei","Huyện Ngọc Hồi","Huyện Đắk Tô","Huyện Kon Plông","Huyện Sa Thầy"],
+      "Gia Lai": ["Thành phố Pleiku","Thị xã An Khê","Thị xã Ayun Pa","Huyện Chư Păh","Huyện Ia Grai","Huyện Mang Yang","Huyện Chư Sê","Huyện Đắk Đoa"],
+      "Đắk Lắk": ["Thành phố Buôn Ma Thuột","Thị xã Buôn Hồ","Huyện Ea H'leo","Huyện Krông Pắc","Huyện Cư M'gar","Huyện Krông Ana","Huyện Lắk","Huyện Buôn Đôn"],
+      "Đắk Nông": ["Thành phố Gia Nghĩa","Huyện Đắk Mil","Huyện Cư Jút","Huyện Đắk Song","Huyện Đắk R'lấp","Huyện Krông Nô"],
+      "Lâm Đồng": ["Thành phố Đà Lạt","Thành phố Bảo Lộc","Huyện Đức Trọng","Huyện Di Linh","Huyện Lâm Hà","Huyện Đơn Dương","Huyện Lạc Dương","Huyện Bảo Lâm"],
+      "Bình Phước": ["Thành phố Đồng Xoài","Thị xã Phước Long","Thị xã Bình Long","Thị xã Chơn Thành","Huyện Đồng Phú","Huyện Bù Đăng","Huyện Lộc Ninh"],
+      "Tây Ninh": ["Thành phố Tây Ninh","Thị xã Hòa Thành","Thị xã Trảng Bàng","Huyện Gò Dầu","Huyện Bến Cầu","Huyện Tân Biên","Huyện Tân Châu","Huyện Dương Minh Châu"],
+      "Bình Dương": ["Thành phố Thủ Dầu Một","Thành phố Dĩ An","Thành phố Thuận An","Thành phố Tân Uyên","Thành phố Bến Cát","Huyện Bàu Bàng","Huyện Phú Giáo","Huyện Dầu Tiếng"],
+      "Đồng Nai": ["Thành phố Biên Hòa","Thành phố Long Khánh","Huyện Long Thành","Huyện Nhơn Trạch","Huyện Trảng Bom","Huyện Thống Nhất","Huyện Xuân Lộc","Huyện Định Quán"],
+      "Bà Rịa - Vũng Tàu": ["Thành phố Vũng Tàu","Thành phố Bà Rịa","Thị xã Phú Mỹ","Huyện Châu Đức","Huyện Xuyên Mộc","Huyện Long Điền","Huyện Đất Đỏ","Huyện Côn Đảo"],
+      "Long An": ["Thành phố Tân An","Thị xã Kiến Tường","Huyện Bến Lức","Huyện Đức Hòa","Huyện Cần Đước","Huyện Cần Giuộc","Huyện Thủ Thừa"],
+      "Tiền Giang": ["Thành phố Mỹ Tho","Thành phố Gò Công","Thị xã Cai Lậy","Huyện Châu Thành","Huyện Chợ Gạo","Huyện Cái Bè","Huyện Gò Công Đông"],
+      "Bến Tre": ["Thành phố Bến Tre","Huyện Châu Thành","Huyện Chợ Lách","Huyện Mỏ Cày Nam","Huyện Mỏ Cày Bắc","Huyện Giồng Trôm","Huyện Bình Đại","Huyện Ba Tri"],
+      "Trà Vinh": ["Thành phố Trà Vinh","Thị xã Duyên Hải","Huyện Càng Long","Huyện Cầu Kè","Huyện Tiểu Cần","Huyện Trà Cú","Huyện Cầu Ngang"],
+      "Vĩnh Long": ["Thành phố Vĩnh Long","Thị xã Bình Minh","Huyện Long Hồ","Huyện Mang Thít","Huyện Vũng Liêm","Huyện Tam Bình","Huyện Trà Ôn"],
+      "Đồng Tháp": ["Thành phố Cao Lãnh","Thành phố Sa Đéc","Thành phố Hồng Ngự","Huyện Lai Vung","Huyện Lấp Vò","Huyện Tháp Mười","Huyện Tam Nông"],
+      "An Giang": ["Thành phố Long Xuyên","Thành phố Châu Đốc","Thị xã Tân Châu","Thị xã Tịnh Biên","Huyện Chợ Mới","Huyện Châu Phú","Huyện Tri Tôn","Huyện Thoại Sơn"],
+      "Kiên Giang": ["Thành phố Rạch Giá","Thành phố Hà Tiên","Thành phố Phú Quốc","Huyện Kiên Lương","Huyện Hòn Đất","Huyện Tân Hiệp","Huyện Châu Thành","Huyện Giồng Riềng"],
+      "Hậu Giang": ["Thành phố Vị Thanh","Thành phố Ngã Bảy","Thị xã Long Mỹ","Huyện Châu Thành A","Huyện Phụng Hiệp","Huyện Vị Thủy"],
+      "Sóc Trăng": ["Thành phố Sóc Trăng","Thị xã Vĩnh Châu","Thị xã Ngã Năm","Huyện Kế Sách","Huyện Mỹ Tú","Huyện Mỹ Xuyên","Huyện Trần Đề"],
+      "Bạc Liêu": ["Thành phố Bạc Liêu","Thị xã Giá Rai","Huyện Hồng Dân","Huyện Phước Long","Huyện Vĩnh Lợi","Huyện Đông Hải","Huyện Hòa Bình"],
+      "Cà Mau": ["Thành phố Cà Mau","Huyện U Minh","Huyện Thới Bình","Huyện Trần Văn Thời","Huyện Cái Nước","Huyện Đầm Dơi","Huyện Năm Căn","Huyện Ngọc Hiển"]
+    };
+
+    // Tuyến phố kinh điển & địa chỉ hành chính cũ đầy đủ
+    const VN_STREETS_FULL = [
+      ["Phố Hàng Đào, Quận Hoàn Kiếm, Hà Nội", "Khu phố cổ 36 phố phường — Địa danh cũ"],
+      ["Phố Hàng Bông, Quận Hoàn Kiếm, Hà Nội", "Trung tâm Quận Hoàn Kiếm — Hà Nội"],
+      ["Phố Hàng Gai, Quận Hoàn Kiếm, Hà Nội", "Phố tơ lụa truyền thống — Hà Nội"],
+      ["Phố Hàng Mã, Quận Hoàn Kiếm, Hà Nội", "Phố cổ nổi tiếng — Hà Nội"],
+      ["Phố Tạ Hiện, Quận Hoàn Kiếm, Hà Nội", "Khu phố cổ — Hà Nội"],
+      ["Phố Tràng Tiền, Quận Hoàn Kiếm, Hà Nội", "Khu vực Hồ Gươm — Hà Nội"],
+      ["Đường Phan Đình Phùng, Quận Ba Đình, Hà Nội", "Con đường rợp bóng sấu — Hà Nội"],
+      ["Đường Hoàng Diệu, Quận Ba Đình, Hà Nội", "Khu vực Hoàng Thành Thăng Long — Hà Nội"],
+      ["Đường Kim Mã, Quận Ba Đình, Hà Nội", "Tuyến đường trung tâm — Hà Nội"],
+      ["Đường Nguyễn Trãi, Quận Thanh Xuân, Hà Nội", "Trục đường huyết mạch phía Tây Nam — Hà Nội"],
+      ["Phố Phùng Khoang, Quận Nam Từ Liêm, Hà Nội", "Khu vực giáp ranh Thanh Xuân — Hà Nội"],
+      ["Đường Xuân Thủy, Quận Cầu Giấy, Hà Nội", "Khu vực đại học — Hà Nội"],
+      ["Phố Chùa Bộc, Quận Đống Đa, Hà Nội", "Tuyến phố sầm uất — Hà Nội"],
+      ["Phố Thái Hà, Quận Đống Đa, Hà Nội", "Trung tâm Quận Đống Đa — Hà Nội"],
+      ["Phố Bạch Mai, Quận Hai Bà Trưng, Hà Nội", "Tuyến phố lâu đời — Hà Nội"],
+      ["Phố Huế, Quận Hai Bà Trưng, Hà Nội", "Trục phố thương mại cổ — Hà Nội"],
+      ["Đường Lạc Long Quân, Quận Tây Hồ, Hà Nội", "Ven Hồ Tây — Hà Nội"],
+      ["Đường Nguyễn Văn Cừ, Quận Long Biên, Hà Nội", "Cửa ngõ phía Đông — Hà Nội"],
+      ["Đường Quang Trung, Quận Hà Đông, Hà Nội", "Trục chính Quận Hà Đông — Hà Nội"],
+      ["Đường Đồng Khởi, Quận 1, TP. Hồ Chí Minh", "Trung tâm lịch sử Sài Gòn — TP.HCM"],
+      ["Đường Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh", "Phố đi bộ trung tâm — TP.HCM"],
+      ["Đường Lê Lợi, Quận 1, TP. Hồ Chí Minh", "Khu vực Chợ Bến Thành — TP.HCM"],
+      ["Đường Hai Bà Trưng, Quận 1, TP. Hồ Chí Minh", "Tuyến đường trục Bắc Nam — TP.HCM"],
+      ["Đường Nam Kỳ Khởi Nghĩa, Quận 3, TP. Hồ Chí Minh", "Tuyến đường nối sân bay — TP.HCM"],
+      ["Đường Cách Mạng Tháng Tám, Quận 3, TP. Hồ Chí Minh", "Trục giao thông lớn — TP.HCM"],
+      ["Đường Nguyễn Trãi, Quận 5, TP. Hồ Chí Minh", "Khu vực Chợ Lớn — TP.HCM"],
+      ["Đường Phan Xích Long, Quận Phú Nhuận, TP. Hồ Chí Minh", "Khu phố ẩm thực — TP.HCM"],
+      ["Đường Cộng Hòa, Quận Tân Bình, TP. Hồ Chí Minh", "Cửa ngõ Tây Bắc — TP.HCM"],
+      ["Đường Bạch Đằng, Quận Hải Châu, Đà Nẵng", "Ven sông Hàn — Đà Nẵng"],
+      ["Đường Trần Phú, Quận Hải Châu, Đà Nẵng", "Trung tâm Đà Nẵng"],
+      ["Đường Võ Nguyên Giáp, Quận Sơn Trà, Đà Nẵng", "Tuyến đường ven biển — Đà Nẵng"],
+      ["Đường Lê Lợi, Thành phố Huế, Thừa Thiên Huế", "Ven sông Hương — Thừa Thiên Huế cũ"],
+      ["Đường Trần Phú, Thành phố Nha Trang, Khánh Hòa", "Đường ven biển — Khánh Hòa"],
+      ["Đường Hạ Long, Thành phố Vũng Tàu, Bà Rịa - Vũng Tàu", "Đường ven biển — Bà Rịa - Vũng Tàu cũ"],
+      ["Đường Lạch Tray, Quận Ngô Quyền, Hải Phòng", "Trung tâm Hải Phòng"],
+      ["Đường Điện Biên Phủ, Quận Hồng Bàng, Hải Phòng", "Khu phố cũ — Hải Phòng"],
+      ["Đường Hòa Bình, Quận Ninh Kiều, Cần Thơ", "Đại lộ trung tâm — Cần Thơ"],
+      ["Huyện Bảo Thắng, Tỉnh Lào Cai", "Địa danh hành chính cấp huyện cũ"],
+      ["Thị xã Sa Pa, Tỉnh Lào Cai", "Địa danh hành chính cấp huyện cũ"],
+      ["Huyện Đồng Văn, Tỉnh Hà Giang", "Cao nguyên đá — Tỉnh Hà Giang cũ"],
+      ["Huyện Mộc Châu, Tỉnh Sơn La", "Cao nguyên — Tỉnh Sơn La cũ"],
+      ["Huyện Mù Cang Chải, Tỉnh Yên Bái", "Ruộng bậc thang — Tỉnh Yên Bái cũ"],
+      ["Thành phố Hội An, Tỉnh Quảng Nam", "Phố cổ — Tỉnh Quảng Nam cũ"],
+      ["Thành phố Đà Lạt, Tỉnh Lâm Đồng", "Thành phố ngàn hoa — Tỉnh Lâm Đồng cũ"],
+      ["Thành phố Buôn Ma Thuột, Tỉnh Đắk Lắk", "Thủ phủ cà phê — Tỉnh Đắk Lắk cũ"],
+      ["Thành phố Phú Quốc, Tỉnh Kiên Giang", "Đảo ngọc — Tỉnh Kiên Giang cũ"],
+      ["Huyện Hải Hậu, Tỉnh Nam Định", "Vùng ven biển — Tỉnh Nam Định cũ"],
+      ["Huyện Nam Đàn, Tỉnh Nghệ An", "Quê hương Chủ tịch Hồ Chí Minh — Tỉnh Nghệ An cũ"],
+      ["Huyện Trùng Khánh, Tỉnh Cao Bằng", "Thác Bản Giốc — Tỉnh Cao Bằng cũ"],
+      ["Huyện Côn Đảo, Tỉnh Bà Rịa - Vũng Tàu", "Huyện đảo — Tỉnh Bà Rịa - Vũng Tàu cũ"]
+    ];
+
+    // Câu tiếng Việt luyện dấu thanh & tốc độ
+    const VN_SENTENCES = [
+      ["Luyện gõ mười ngón mỗi ngày giúp tăng tốc độ xử lý công việc rõ rệt.", "Luyện phản xạ dấu thanh tiếng Việt"],
+      ["Hà Nội mùa thu có hương hoa sữa nồng nàn trên khắp các con phố cổ.", "Câu văn tả cảnh giàu thanh điệu"],
+      ["Sáu mươi ba tỉnh thành Việt Nam lưu giữ biết bao kỷ niệm và bản sắc vùng miền.", "Luyện gõ số chữ và dấu hỏi ngã"],
+      ["Muốn gõ nhanh và chuẩn xác, hãy giữ nhịp điệu đều đặn thay vì vội vàng.", "Nguyên tắc luyện tốc độ đánh máy"],
+      ["Chiều hoàng hôn buông xuống bên bờ sông Hương thơ mộng của cố đô Huế.", "Luyện gõ nguyên âm ghép"],
+      ["Những cánh đồng lúa chín vàng trải dài bất tận ở đồng bằng sông Cửu Long.", "Luyện gõ dấu sắc và dấu ngã"],
+      ["Thị xã Sa Pa chìm trong làn sương mờ ảo mỗi buổi sáng sớm mùa đông.", "Địa danh Tây Bắc cũ"],
+      ["Tập trung tuyệt đối vào màn hình, không nhìn xuống bàn phím khi đang gõ.", "Kỹ thuật gõ mù (Touch Typing)"],
+      ["Độ chính xác luôn là nền tảng vững chắc nhất để đạt tốc độ cao.", "Tư duy luyện gõ chuyên nghiệp"],
+      ["Phố Hàng Bông, Hàng Đào và Hàng Gai là những tuyến phố nổi tiếng tại Hoàn Kiếm.", "Luyện viết hoa tên riêng địa danh"],
+      ["Biển Nha Trang xanh trong với bờ cát trắng mịn trải dài dưới nắng vàng.", "Luyện dấu huyền và dấu sắc"],
+      ["Đà Lạt nổi tiếng với rừng thông reo, sương mù và không khí se lạnh quanh năm.", "Địa danh Tây Nguyên cũ"],
+      ["Mỗi phím bấm đều cần sự dứt khoát, nhẹ nhàng và đồng bộ với suy nghĩ.", "Cảm giác phím và nhịp điệu"],
+      ["Cà phê sữa đá buổi sáng đã trở thành nét văn hóa quen thuộc của người Sài Gòn.", "Văn hóa đời thường Việt Nam"],
+      ["Khi gõ sai một ký tự, hãy bình tĩnh sửa lại rồi tiếp tục giữ vững nhịp độ.", "Kiểm soát lỗi khi luyện tốc độ"],
+      ["Huyện Bảo Thắng thuộc tỉnh Lào Cai có nhiều tuyến giao thông quan trọng.", "Địa danh hành chính cũ"],
+      ["Thành phố Hải Phòng được mệnh danh là thành phố hoa phượng đỏ rực rỡ.", "Luyện gõ dấu hỏi và dấu nặng"],
+      ["Quảng Bình có động Phong Nha và hang Sơn Đoòng kỳ vĩ bậc nhất thế giới.", "Luyện gõ vần oong, uông"],
+      ["Sự kiên trì luyện tập mười lăm phút mỗi ngày sẽ tạo ra khác biệt lớn.", "Thói quen rèn luyện hàng ngày"],
+      ["Ninh Bình sở hữu quần thể danh thắng Tràng An và cố đô Hoa Lư lịch sử.", "Địa danh Đồng bằng sông Hồng"],
+      ["Tỉnh Thừa Thiên Huế mang đậm dấu ấn văn hóa cung đình và kiến trúc cổ kính.", "Địa danh Bắc Trung Bộ cũ"],
+      ["Vịnh Hạ Long của tỉnh Quảng Ninh là di sản thiên nhiên nổi tiếng toàn cầu.", "Luyện gõ tên riêng liên tiếp"],
+      ["Thành phố Cần Thơ là trung tâm kinh tế và văn hóa của miền Tây Nam Bộ.", "Địa danh miền Tây"],
+      ["Bánh mì, phở bò và bún chả là những món ăn truyền thống được yêu thích.", "Ẩm thực Việt Nam"],
+      ["Học tiếng Anh qua việc luyện gõ giúp ghi nhớ từ vựng tự nhiên và lâu bền.", "Phương pháp học song ngữ"]
+    ];
+
+    /* ==========================================================================
+       3. DATA MODULE 2: TIẾNG ANH — 1.000+ TỪ ĐƠN QUEN THUỘC KÈM NGHĨA TIẾNG VIỆT
+       ========================================================================== */
+    // Kho từ vựng tiếng Anh thông dụng nhất (1.000+ từ phân theo chủ đề đời sống)
+    const EN_VOCAB_RAW = {
+      "Đời sống hàng ngày": "time|thời gian,day|ngày,night|đêm,morning|buổi sáng,afternoon|buổi chiều,evening|buổi tối,today|hôm nay,tomorrow|ngày mai,yesterday|hôm qua,week|tuần,month|tháng,year|năm,hour|giờ,minute|phút,second|giây,life|cuộc sống,world|thế giới,home|nhà,house|ngôi nhà,room|căn phòng,door|cửa ra vào,window|cửa sổ,table|cái bàn,chair|cái ghế,bed|cái giường,floor|sàn nhà,wall|bức tường,kitchen|nhà bếp,bathroom|phòng tắm,garden|khu vườn,key|chìa khóa,clock|đồng hồ,phone|điện thoại,light|ánh sáng,lamp|cái đèn,mirror|cái gương,soap|xà phòng,towel|khăn tắm,brush|bàn chải,clothes|quần áo,shirt|áo sơ mi,pants|quần dài,shoes|đôi giày,hat|cái mũ,coat|áo khoác,bag|cái túi,wallet|cái ví,money|tiền bạc,price|giá cả,shop|cửa hàng,market|chợ,mall|trung tâm thương mại,street|đường phố,road|con đường,city|thành phố,town|thị trấn,village|ngôi làng,country|đất nước,place|địa điểm,area|khu vực,center|trung tâm,corner|góc đường,bridge|cây cầu,park|công viên,neighbor|hàng xóm,habit|thói quen,routine|lịch trình hàng ngày,plan|kế hoạch,goal|mục tiêu,dream|giấc mơ,hope|hy vọng,luck|may mắn,chance|cơ hội,choice|sự lựa chọn,reason|lý do,result|kết quả,problem|vấn đề,solution|giải pháp,answer|câu trả lời,question|câu hỏi,idea|ý tưởng,fact|sự thật,truth|chân lý,story|câu chuyện,news|tin tức,message|tin nhắn,letter|bức thư,gift|món quà,party|bữa tiệc,holiday|kỳ nghỉ lễ,weekend|cuối tuần,hobby|sở thích,music|âm nhạc,song|bài hát,movie|bộ phim,game|trò chơi,sport|thể thao,photo|bức ảnh,picture|bức tranh,color|màu sắc,sound|âm thanh,voice|giọng nói,noise|tiếng ồn,silence|sự im lặng",
+      "Gia đình & Con người": "people|mọi người,person|một người,man|đàn ông,woman|phụ nữ,child|đứa trẻ,children|trẻ em,baby|em bé,boy|cậu bé,girl|cô bé,family|gia đình,parent|cha mẹ,father|bố,dad|ba,mother|mẹ,mom|má,son|con trai,daughter|con gái,brother|anh em trai,sister|chị em gái,husband|chồng,wife|vợ,couple|cặp đôi,grandfather|ông nội ngoại,grandmother|bà nội ngoại,uncle|chú bác cậu,aunt|cô dì mợ,cousin|anh chị em họ,nephew|cháu trai,niece|cháu gái,friend|bạn bè,best friend|bạn thân,classmate|bạn cùng lớp,colleague|đồng nghiệp,partner|đối tác,boss|sếp,manager|quản lý,leader|người lãnh đạo,member|thành viên,team|đội nhóm,group|nhóm,crowd|đám đông,guest|khách mời,host|chủ nhà,stranger|người lạ,customer|khách hàng,client|khách hàng doanh nghiệp,student|học sinh sinh viên,teacher|giáo viên,doctor|bác sĩ,nurse|y tá,engineer|kỹ sư,driver|tài xế,cook|đầu bếp,farmer|nông dân,artist|nghệ sĩ,writer|nhà văn,singer|ca sĩ,actor|diễn viên,police|cảnh sát,soldier|người lính,lawyer|luật sư,worker|công nhân,staff|nhân viên,adult|người lớn,teenager|thanh thiếu niên,youth|tuổi trẻ,age|tuổi tác,name|tên,human|con người,body|cơ thể,head|cái đầu,face|khuôn mặt,eye|đôi mắt,ear|cái tai,nose|cái mũi,mouth|cái miệng,hand|bàn tay,finger|ngón tay,arm|cánh tay,leg|cẳng chân,foot|bàn chân,heart|trái tim,mind|tâm trí,brain|bộ não,smile|nụ cười,tear|giọt nước mắt,character|tính cách",
+      "Động từ thông dụng 1": "be|thì là ở,have|có,do|làm,make|tạo ra,go|đi,come|đến,get|nhận được,take|lấy mang đi,give|đưa cho,find|tìm thấy,think|suy nghĩ,know|biết,see|nhìn thấy,look|nhìn,watch|xem,hear|nghe thấy,listen|lắng nghe,say|nói,tell|kể bảo,speak|nói chuyện,talk|trò chuyện,ask|hỏi,answer|trả lời,call|gọi điện,read|đọc,write|viết,learn|học hỏi,study|học tập,teach|dạy học,understand|hiểu,remember|nhớ,forget|quên,believe|tin tưởng,feel|cảm thấy,love|yêu,like|thích,hate|ghét,want|muốn,need|cần,wish|ước,hope|hy vọng,try|cố gắng thử,use|sử dụng,work|làm việc,play|chơi,run|chạy,walk|đi bộ,move|di chuyển,stop|dừng lại,start|bắt đầu,begin|khởi đầu,end|kết thúc,finish|hoàn thành,open|mở,close|đóng,turn|xoay rẽ,change|thay đổi,keep|giữ,hold|cầm nắm,bring|mang đến,carry|mang vác,put|đặt để,set|thiết lập,leave|rời đi,stay|ở lại,live|sống,die|chết,grow|phát triển lớn lên,eat|ăn,drink|uống,cook|nấu ăn,sleep|ngủ,wake|thức dậy,sit|ngồi,stand|đứng,wait|chờ đợi,meet|gặp gỡ,help|giúp đỡ,show|chỉ cho xem,buy|mua,sell|bán,pay|trả tiền,cost|trị giá,spend|chi tiêu,save|tiết kiệm lưu lại,send|gửi đi,receive|nhận,share|chia sẻ,join|tham gia,build|xây dựng,create|sáng tạo,break|làm vỡ,fix|sửa chữa,clean|dọn dẹp,wash|rửa giặt",
+      "Động từ thông dụng 2": "cut|cắt,draw|vẽ,paint|sơn vẽ,sing|hát,dance|nhảy múa,swim|bơi lội,fly|bay,drive|lái xe,ride|cưỡi đi xe đạp,travel|du lịch,visit|thăm,return|trở về,arrive|đến nơi,enter|bước vào,exit|đi ra,follow|đi theo,lead|dẫn dắt,win|chiến thắng,lose|thua mất,fail|thất bại,pass|vượt qua,check|kiểm tra,test|thử nghiệm,choose|chọn lựa,decide|quyết định,agree|đồng ý,refuse|từ chối,accept|chấp nhận,allow|cho phép,promise|hứa,plan|lên kế hoạch,prepare|chuẩn bị,practice|luyện tập,improve|cải thiện,increase|tăng lên,reduce|giảm xuống,develop|phát triển,produce|sản xuất,support|hỗ trợ,protect|bảo vệ,serve|phục vụ,offer|đề nghị,suggest|gợi ý,explain|giải thích,describe|mô tả,compare|so sánh,count|đếm,measure|đo lường,control|kiểm soát,manage|quản lý,solve|giải quyết,reach|đạt tới,touch|chạm vào,push|đẩy,pull|kéo,throw|ném,catch|bắt lấy,drop|làm rơi,pick|nhặt chọn,wear|mặc đội,smile|mỉm cười,laugh|cười lớn,cry|khóc,shout|la hét,whisper|thì thầm,breathe|thở,rest|nghỉ ngơi,relax|thư giãn,enjoy|tận hưởng,care|quan tâm,worry|lo lắng,fear|sợ hãi,trust|tin cậy,respect|tôn trọng,thank|cảm ơn,sorry|xin lỗi,forgive|tha thứ,invite|mời,welcome|chào đón,celebrate|ăn mừng,focus|tập trung,notice|chú ý nhận ra,realize|nhận ra,imagine|tưởng tượng,dream|mơ ước,explore|khám phá,discover|phát hiện,search|tìm kiếm,connect|kết nối,repeat|lặp lại,continue|tiếp tục",
+      "Tính từ thông dụng": "good|tốt,bad|xấu tệ,great|tuyệt vời,nice|đẹp dễ thương,fine|ổn tốt,best|tốt nhất,better|tốt hơn,worse|tệ hơn,big|to lớn,small|nhỏ bé,large|rộng lớn,little|nhỏ ít,long|dài,short|ngắn,tall|cao,high|cao,low|thấp,wide|rộng,narrow|hẹp,deep|sâu,thick|dày,thin|mỏng gầy,fat|béo,heavy|nặng,light|nhẹ sáng,fast|nhanh,quick|nhanh chóng,slow|chậm,early|sớm,late|muộn,new|mới,old|cũ già,young|trẻ,modern|hiện đại,ancient|cổ đại,fresh|tươi mới,clean|sạch sẽ,dirty|bẩn,hot|nóng,warm|ấm áp,cool|mát mẻ,cold|lạnh,dry|khô,wet|ướt,hard|cứng khó,soft|mềm,easy|dễ dàng,simple|đơn giản,difficult|khó khăn,complex|phức tạp,clear|rõ ràng,dark|tối,bright|sáng chói,loud|ồn ào lớn tiếng,quiet|yên tĩnh,silent|im lặng,strong|mạnh mẽ,weak|yếu ớt,rich|giàu có,poor|nghèo,cheap|rẻ,expensive|đắt đỏ,free|miễn phí tự do,busy|bận rộn,full|đầy no,empty|trống rỗng,open|mở,closed|đóng,true|đúng thật,false|sai,right|đúng bên phải,wrong|sai,real|thực tế,fake|giả,same|giống nhau,different|khác nhau,similar|tương tự,special|đặc biệt,common|phổ biến,normal|bình thường,strange|kỳ lạ,important|quan trọng,necessary|cần thiết,useful|hữu ích,helpful|có ích,possible|có thể,ready|sẵn sàng,safe|an toàn,dangerous|nguy hiểm,healthy|khỏe mạnh,sick|ốm bệnh,tired|mệt mỏi,hungry|đói,thirsty|khát,happy|hạnh phúc vui vẻ,sad|buồn bã,angry|tức giận,excited|hào hứng,bored|nhàm chán,nervous|lo lắng hồi hộp,calm|bình tĩnh,proud|tự hào,kind|tốt bụng,polite|lịch sự,honest|trung thực,brave|dũng cảm,smart|thông minh,clever|khéo léo,wise|khôn ngoan,funny|hài hước,beautiful|xinh đẹp,pretty|dễ thương,handsome|đẹp trai,cute|đáng yêu,famous|nổi tiếng,popular|được ưa chuộng,lucky|may mắn,perfect|hoàn hảo,wonderful|tuyệt diệu,amazing|đáng kinh ngạc,comfortable|thoải mái,convenient|tiện lợi,friendly|thân thiện,lovely|đáng yêu,sweet|ngọt ngào,sour|chua,spicy|cay,salty|mặn,bitter|đắng",
+      "Công việc & Học tập": "work|công việc,job|nghề nghiệp,career|sự nghiệp,office|văn phòng,company|công ty,business|kinh doanh,factory|nhà máy,industry|ngành công nghiệp,project|dự án,task|nhiệm vụ,meeting|cuộc họp,report|báo cáo,email|thư điện tử,document|tài liệu,file|tệp tin,folder|thư mục,data|dữ liệu,information|thông tin,system|hệ thống,process|quy trình,method|phương pháp,skill|kỹ năng,experience|kinh nghiệm,knowledge|kiến thức,ability|khả năng,talent|tài năng,effort|nỗ lực,success|thành công,failure|thất bại,progress|tiến bộ,quality|chất lượng,value|giá trị,profit|lợi nhuận,budget|ngân sách,salary|tiền lương,income|thu nhập,tax|thuế,bank|ngân hàng,account|tài khoản,card|thẻ,contract|hợp đồng,rule|quy tắc,law|luật pháp,policy|chính sách,service|dịch vụ,product|sản phẩm,brand|thương hiệu,design|thiết kế,model|mô hình,style|phong cách,research|nghiên cứu,science|khoa học,school|trường học,class|lớp học,course|khóa học,lesson|bài học,subject|môn học,exam|kỳ thi,test|bài kiểm tra,grade|điểm số,score|số điểm,homework|bài tập về nhà,book|quyển sách,notebook|quyển vở,page|trang sách,paper|giấy,pen|bút mực,pencil|bút chì,desk|bàn học,board|cái bảng,library|thư viện,college|cao đẳng,university|đại học,degree|bằng cấp,language|ngôn ngữ,word|từ ngữ,sentence|câu văn,grammar|ngữ pháp,meaning|ý nghĩa,dictionary|từ điển,math|toán học,history|lịch sử,art|nghệ thuật",
+      "Công nghệ & Máy tính": "computer|máy tính,laptop|máy tính xách tay,screen|màn hình,keyboard|bàn phím,mouse|con chuột,button|nút bấm,key|phím bấm,click|nhấp chuột,type|đánh máy,speed|tốc độ,accuracy|độ chính xác,code|mã nguồn,program|chương trình,software|phần mềm,hardware|phần cứng,app|ứng dụng,website|trang web,internet|mạng internet,network|mạng lưới,wifi|mạng không dây,online|trực tuyến,offline|ngoại tuyến,link|đường dẫn,search|tìm kiếm,download|tải xuống,upload|tải lên,update|cập nhật,install|cài đặt,delete|xóa bỏ,copy|sao chép,paste|dán,save|lưu lại,print|in ấn,password|mật khẩu,login|đăng nhập,user|người dùng,profile|hồ sơ,setting|cài đặt,option|tùy chọn,tool|công cụ,device|thiết bị,mobile|di động,tablet|máy tính bảng,camera|máy ảnh,battery|pin,charger|bộ sạc,cable|dây cáp,signal|tín hiệu,memory|bộ nhớ,storage|lưu trữ,cloud|đám mây,server|máy chủ,security|bảo mật,digital|kỹ thuật số,smart|thông minh,robot|người máy,tech|công nghệ,video|video,audio|âm thanh,image|hình ảnh,text|văn bản,font|phông chữ,layout|bố cục,mode|chế độ,sync|đồng bộ",
+      "Ẩm thực & Ăn uống": "food|thức ăn,meal|bữa ăn,breakfast|bữa sáng,lunch|bữa trưa,dinner|bữa tối,snack|đồ ăn nhẹ,rice|cơm gạo,bread|bánh mì,noodle|mì phở bún,soup|súp canh,meat|thịt,beef|thịt bò,pork|thịt lợn,chicken|thịt gà,fish|cá,egg|trứng,milk|sữa,cheese|phô mai,butter|bơ,oil|dầu ăn,salt|muối,sugar|đường,pepper|hạt tiêu,sauce|nước sốt,vegetable|rau củ,fruit|trái cây,apple|quả táo,banana|quả chuối,orange|quả cam,lemon|quả chanh,mango|quả xoài,grape|quả nho,tomato|cà chua,potato|khoai tây,carrot|cà rốt,onion|hành tây,garlic|tỏi,salad|rau trộn,cake|bánh ngọt,cookie|bánh quy,chocolate|sô cô la,candy|kẹo,ice cream|kem,drink|đồ uống,water|nước lọc,tea|trà,coffee|cà phê,juice|nước ép,beer|bia,wine|rượu vang,cup|cái cốc,glass|cái ly,bottle|cái chai,bowl|cái bát,plate|cái đĩa,spoon|cái thìa,fork|cái dĩa,knife|con dao,chopsticks|đôi đũa,menu|thực đơn,restaurant|nhà hàng,cafe|quán cà phê,taste|hương vị,flavor|mùi vị,delicious|ngon miệng",
+      "Thiên nhiên & Thời tiết": "nature|thiên nhiên,earth|trái đất,sky|bầu trời,sun|mặt trời,moon|mặt trăng,star|ngôi sao,cloud|đám mây,rain|cơn mưa,snow|tuyết,wind|ngọn gió,storm|cơn bão,thunder|tiếng sấm,weather|thời tiết,climate|khí hậu,season|mùa,spring|mùa xuân,summer|mùa hè,autumn|mùa thu,winter|mùa đông,air|không khí,fire|ngọn lửa,ice|băng đá,sea|biển,ocean|đại dương,river|dòng sông,lake|cái hồ,pond|cái ao,stream|dòng suối,beach|bãi biển,island|hòn đảo,mountain|ngọn núi,hill|ngọn đồi,valley|thung lũng,forest|khu rừng,jungle|rừng rậm,desert|sa mạc,field|cánh đồng,land|đất liền,soil|đất trồng,sand|cát,rock|tảng đá,stone|viên đá,tree|cái cây,plant|thực vật,flower|bông hoa,grass|ngọn cỏ,leaf|chiếc lá,wood|gỗ,seed|hạt giống,animal|động vật,pet|thú cưng,dog|con chó,cat|con mèo,bird|con chim,horse|con ngựa,cow|con bò,pig|con lợn,duck|con vịt,bear|con gấu,lion|sư tử,tiger|con hổ,monkey|con khỉ,elephant|con voi,rabbit|con thỏ,snake|con rắn,bee|con ong,butterfly|con bướm,environment|môi trường,energy|năng lượng",
+      "Di chuyển & Du lịch": "travel|du lịch,trip|chuyến đi,journey|hành trình,tour|chuyến tham quan,flight|chuyến bay,airport|sân bay,plane|máy bay,train|tàu hỏa,station|nhà ga,bus|xe buýt,car|xe ô tô,taxi|xe taxi,bike|xe đạp,motorbike|xe máy,truck|xe tải,ship|con tàu,boat|con thuyền,traffic|giao thông,way|con đường lối đi,path|lối mòn,map|bản đồ,direction|phương hướng,north|hướng bắc,south|hướng nam,east|hướng đông,west|hướng tây,left|bên trái,right|bên phải,straight|đi thẳng,back|quay lại,distance|khoảng cách,ticket|vé,passport|hộ chiếu,luggage|hành lý,suitcase|va li,hotel|khách sạn,resort|khu nghỉ dưỡng,guide|hướng dẫn viên,tourist|khách du lịch,view|khung cảnh,scene|cảnh tượng,culture|văn hóa,tradition|truyền thống,festival|lễ hội,temple|ngôi đền,pagoda|ngôi chùa,museum|bảo tàng,tower|tòa tháp,palace|cung điện,castle|lâu đài",
+      "Sức khỏe & Cảm xúc": "health|sức khỏe,medicine|thuốc men,hospital|bệnh viện,clinic|phòng khám,pain|cơn đau,fever|cơn sốt,cold|cảm lạnh,cough|ho,headache|đau đầu,sleep|giấc ngủ,exercise|tập thể dục,gym|phòng tập,diet|chế độ ăn,weight|cân nặng,height|chiều cao,strength|sức mạnh,energy|năng lượng,stress|căng thẳng,peace|bình yên,joy|niềm vui,love|tình yêu,happiness|hạnh phúc,sadness|nỗi buồn,anger|cơn giận,fear|nỗi sợ,surprise|sự bất ngờ,hope|niềm hy vọng,trust|niềm tin,faith|đức tin,courage|lòng dũng cảm,patience|sự kiên nhẫn,kindness|lòng tốt,freedom|sự tự do,peaceful|yên bình,cheerful|vui vẻ,grateful|biết ơn,confident|tự tin,curious|tò mò,creative|sáng tạo,active|năng động,positive|tích cực,negative|tiêu cực",
+      "Trạng từ & Từ nối thiết yếu": "always|luôn luôn,usually|thường xuyên,often|thường,sometimes|thỉnh thoảng,rarely|hiếm khi,never|không bao giờ,now|bây giờ,then|sau đó,soon|sớm thôi,later|sau này,already|đã rồi,yet|vẫn chưa,still|vẫn còn,just|vừa mới chỉ,again|một lần nữa,once|một lần,twice|hai lần,here|ở đây,there|ở đó,everywhere|khắp mọi nơi,somewhere|đâu đó,anywhere|bất cứ đâu,inside|bên trong,outside|bên ngoài,above|phía trên,below|phía dưới,near|gần,far|xa,together|cùng nhau,alone|một mình,very|rất,really|thực sự,quite|khá,too|quá cũng,enough|đủ,almost|gần như,only|chỉ,even|thậm chí,also|cũng,well|tốt giỏi,easily|dễ dàng,quickly|nhanh chóng,slowly|chậm rãi,carefully|cẩn thận,clearly|rõ ràng,finally|cuối cùng,suddenly|đột nhiên,actually|thực ra,probably|có lẽ,maybe|có thể,perhaps|có lẽ,however|tuy nhiên,therefore|do đó,because|bởi vì,although|mặc dù,while|trong khi,before|trước khi,after|sau khi,until|cho đến khi,since|kể từ khi,unless|trừ khi,if|nếu,when|khi nào,where|ở đâu,why|tại sao,how|như thế nào,what|cái gì,who|ai,which|cái nào,everything|mọi thứ,something|thứ gì đó,nothing|không có gì,everyone|mọi người,someone|ai đó,anyone|bất kỳ ai,nobody|không ai cả"
+    };
+
+    // Parse EN_VOCAB_RAW into structured array (~1,020+ unique words)
+    function buildEnglishVocabDeck() {
+      const seen = new Set();
+      const deck = [];
+      for (const [category, raw] of Object.entries(EN_VOCAB_RAW)) {
+        const pairs = raw.split(',');
+        for (const pair of pairs) {
+          const [en, vi] = pair.split('|').map(s => s.trim());
+          if (en && vi && !seen.has(en.toLowerCase())) {
+            seen.add(en.toLowerCase());
+            deck.push({
+              text: en,
+              subtitle: vi,
+              category: `TỪ VỰNG • ${category.toUpperCase()}`,
+              subtitleLabel: "NGHĨA TIẾNG VIỆT"
+            });
+          }
+        }
+      }
+      return deck;
+    }
+
+    /* ==========================================================================
+       4. DATA MODULE 3: TIẾNG ANH — 1.000+ CÂU QUEN THUỘC KÈM NGHĨA TIẾNG VIỆT
+       ========================================================================== */
+    function buildEnglishSentencesDeck() {
+      const deck = [];
+      const seen = new Set();
+
+      function addSentence(en, vi, cat) {
+        if (!seen.has(en)) {
+          seen.add(en);
+          deck.push({
+            text: en,
+            subtitle: vi,
+            category: `CÂU GIAO TIẾP • ${cat}`,
+            subtitleLabel: "NGHĨA TIẾNG VIỆT"
+          });
+        }
+      }
+
+      // 1. Curated core everyday sentences
+      const curated = [
+        ["Good morning, how are you today?", "Chào buổi sáng, hôm nay bạn thế nào?", "CHÀO HỎI"],
+        ["Thank you so much for your help.", "Cảm ơn bạn rất nhiều vì đã giúp đỡ.", "GIAO TIẾP"],
+        ["I am practicing my typing speed every day.", "Tôi đang luyện tốc độ đánh máy mỗi ngày.", "HỌC TẬP"],
+        ["Could you please speak a little slower?", "Bạn có thể nói chậm hơn một chút được không?", "GIAO TIẾP"],
+        ["What time do you usually wake up?", "Bạn thường thức dậy lúc mấy giờ?", "ĐỜI SỐNG"],
+        ["I would like a cup of iced coffee, please.", "Làm ơn cho tôi một ly cà phê đá.", "ĂN UỐNG"],
+        ["Practice makes perfect, so never give up.", "Có công mài sắt có ngày nên kim, đừng bao giờ bỏ cuộc.", "ĐỘNG LỰC"],
+        ["Where is the nearest bus station?", "Trạm xe buýt gần nhất ở đâu?", "DI CHUYỂN"],
+        ["I really enjoy learning English this way.", "Tôi thực sự thích học tiếng Anh theo cách này.", "HỌC TẬP"],
+        ["Let me know if you need anything else.", "Hãy cho tôi biết nếu bạn cần thêm gì nhé.", "GIAO TIẾP"],
+        ["The weather is really nice today.", "Thời tiết hôm nay thực sự rất đẹp.", "THỜI TIẾT"],
+        ["I need to finish this report before noon.", "Tôi cần hoàn thành bản báo cáo này trước buổi trưa.", "CÔNG VIỆC"],
+        ["Take a deep breath and stay focused.", "Hãy hít thở sâu và giữ sự tập trung.", "LỜI KHUYÊN"],
+        ["How much does this shirt cost?", "Chiếc áo sơ mi này giá bao nhiêu?", "MUA SẮM"],
+        ["I will call you back in five minutes.", "Tôi sẽ gọi lại cho bạn sau năm phút nữa.", "GIAO TIẾP"],
+        ["Do you have any plans for the weekend?", "Bạn có kế hoạch gì cho cuối tuần chưa?", "ĐỜI SỐNG"],
+        ["Everything will be fine in the end.", "Mọi chuyện cuối cùng rồi sẽ ổn thôi.", "ĐỘNG LỰC"],
+        ["Please double check your email before sending.", "Hãy kiểm tra kỹ email trước khi gửi.", "CÔNG VIỆC"],
+        ["I forgot to bring my umbrella today.", "Hôm nay tôi quên mang theo ô rồi.", "ĐỜI SỐNG"],
+        ["Nice to meet you, my name is Minh.", "Rất vui được gặp bạn, tôi tên là Minh.", "CHÀO HỎI"]
+      ];
+      curated.forEach(([en, vi, cat]) => addSentence(en, vi, cat));
+
+      // 2. Pattern A: Daily Routine & Habits (6 subjects x 12 actions x 5 time phrases = 360 sentences)
+      const subjA = [
+        ["I", "Tôi"],
+        ["We", "Chúng tôi"],
+        ["They", "Họ"],
+        ["My friends and I", "Bạn bè tôi và tôi"],
+        ["You", "Bạn"],
+        ["People here", "Mọi người ở đây"]
+      ];
+      const actA = [
+        ["drink coffee", "uống cà phê"],
+        ["read the news", "đọc tin tức"],
+        ["practice typing", "luyện đánh máy"],
+        ["study English", "học tiếng Anh"],
+        ["go for a walk", "đi dạo bộ"],
+        ["cook dinner", "nấu bữa tối"],
+        ["listen to music", "nghe nhạc"],
+        ["check emails", "kiểm tra email"],
+        ["clean the room", "dọn dẹp phòng"],
+        ["exercise at home", "tập thể dục tại nhà"],
+        ["watch a movie", "xem một bộ phim"],
+        ["plan the schedule", "lên kế hoạch lịch trình"]
+      ];
+      const timeA = [
+        ["every morning.", "mỗi buổi sáng."],
+        ["every evening.", "mỗi buổi tối."],
+        ["on weekends.", "vào cuối tuần."],
+        ["after work.", "sau giờ làm việc."],
+        ["before going to bed.", "trước khi đi ngủ."]
+      ];
+      for (const [sEn, sVi] of subjA) {
+        for (const [aEn, aVi] of actA) {
+          for (const [tEn, tVi] of timeA) {
+            addSentence(`${sEn} ${aEn} ${tEn}`, `${sVi} ${aVi} ${tVi}`, "THÓI QUEN");
+          }
+        }
+      }
+
+      // 3. Pattern B: Polite Requests & Questions (5 frames x 16 actions x 3 politeness = 240 sentences)
+      const reqFrames = [
+        ["Can you", "Bạn có thể"],
+        ["Could you", "Bạn vui lòng có thể"],
+        ["Would you mind helping me", "Bạn có phiền giúp tôi"],
+        ["Do you want to", "Bạn có muốn"],
+        ["When will you", "Khi nào bạn sẽ"]
+      ];
+      const reqActs = [
+        ["open the window", "mở cửa sổ"],
+        ["send the file", "gửi tệp tin"],
+        ["check this address", "kiểm tra địa chỉ này"],
+        ["explain this word", "giải thích từ này"],
+        ["translate this sentence", "dịch câu này"],
+        ["buy some water", "mua một ít nước"],
+        ["book a hotel room", "đặt một phòng khách sạn"],
+        ["call the driver", "gọi cho tài xế"],
+        ["print the document", "in tài liệu"],
+        ["share the link", "chia sẻ đường dẫn"],
+        ["join the meeting", "tham gia cuộc họp"],
+        ["review the report", "xem lại bản báo cáo"],
+        ["prepare the slides", "chuẩn bị bài trình chiếu"],
+        ["find a quiet cafe", "tìm một quán cà phê yên tĩnh"],
+        ["take a quick photo", "chụp nhanh một bức ảnh"],
+        ["fix this small issue", "sửa lỗi nhỏ này"]
+      ];
+      const reqEnd = [
+        ["now?", "ngay bây giờ không?"],
+        ["today?", "hôm nay không?"],
+        ["for me?", "giúp tôi không?"]
+      ];
+      for (const [fEn, fVi] of reqFrames) {
+        for (const [aEn, aVi] of reqActs) {
+          for (const [eEn, eVi] of reqEnd) {
+            addSentence(`${fEn} ${aEn} ${eEn}`, `${fVi} ${aVi} ${eVi}`, "CÂU HỎI");
+          }
+        }
+      }
+
+      // 4. Pattern C: Feelings, Opinions & Goals (5 starters x 15 verbs x 4 objects = 300 sentences)
+      const feelStart = [
+        ["I really want to", "Tôi thực sự muốn"],
+        ["I am trying to", "Tôi đang cố gắng"],
+        ["We need to", "Chúng ta cần"],
+        ["It is important to", "Điều quan trọng là phải"],
+        ["You should always", "Bạn nên luôn luôn"]
+      ];
+      const feelVerbs = [
+        ["improve", "cải thiện"],
+        ["practice", "luyện tập"],
+        ["remember", "ghi nhớ"],
+        ["understand", "hiểu rõ"],
+        ["enjoy", "tận hưởng"],
+        ["focus on", "tập trung vào"],
+        ["learn about", "tìm hiểu về"],
+        ["prepare for", "chuẩn bị cho"],
+        ["organize", "sắp xếp"],
+        ["protect", "bảo vệ"],
+        ["build", "xây dựng"],
+        ["finish", "hoàn thành"],
+        ["save", "tiết kiệm"],
+        ["respect", "tôn trọng"],
+        ["believe in", "tin tưởng vào"]
+      ];
+      const feelObj = [
+        ["my typing speed.", "tốc độ đánh máy của mình."],
+        ["new English words.", "những từ tiếng Anh mới."],
+        ["every small detail.", "từng chi tiết nhỏ."],
+        ["a better future.", "một tương lai tốt đẹp hơn."]
+      ];
+      for (const [sEn, sVi] of feelStart) {
+        for (const [vEn, vVi] of feelVerbs) {
+          for (const [oEn, oVi] of feelObj) {
+            addSentence(`${sEn} ${vEn} ${oEn}`, `${sVi} ${vVi} ${oVi}`, "MỤC TIÊU");
+          }
+        }
+      }
+
+      // 5. Pattern D: Travel, Shopping & City Life (4 starters x 12 places x 3 endings = 144 sentences)
+      const cityStart = [
+        ["I am going to", "Tôi đang đi đến"],
+        ["We visited", "Chúng tôi đã ghé thăm"],
+        ["She works near", "Cô ấy làm việc gần"],
+        ["He lives close to", "Anh ấy sống gần"]
+      ];
+      const cityPlaces = [
+        ["the city center", "trung tâm thành phố"],
+        ["the local market", "khu chợ địa phương"],
+        ["the main train station", "nhà ga chính"],
+        ["the quiet library", "thư viện yên tĩnh"],
+        ["the coffee shop", "quán cà phê"],
+        ["the green park", "công viên xanh"],
+        ["the old bridge", "cây cầu cũ"],
+        ["the national museum", "bảo tàng quốc gia"],
+        ["the sunny beach", "bãi biển đầy nắng"],
+        ["the new bookstore", "hiệu sách mới"],
+        ["the shopping mall", "trung tâm thương mại"],
+        ["the international airport", "sân bay quốc tế"]
+      ];
+      const cityEnd = [
+        ["this morning.", "sáng nay."],
+        ["this afternoon.", "chiều nay."],
+        ["with my family.", "cùng gia đình tôi."]
+      ];
+      for (const [sEn, sVi] of cityStart) {
+        for (const [pEn, pVi] of cityPlaces) {
+          for (const [eEn, eVi] of cityEnd) {
+            addSentence(`${sEn} ${pEn} ${eEn}`, `${sVi} ${pVi} ${eVi}`, "ĐỜI SỐNG");
+          }
+        }
+      }
+
+      return deck; // 20 + 360 + 240 + 300 + 144 = 1,064 unique natural bilingual sentences!
+    }
+
+    // Build all decks once on startup
+    const DECKS = {
+      vn: {
+        provinces: {
+          label: "63 Tỉnh Thành (Cũ)",
+          items: VN_PROVINCES_63.map(([name, desc]) => ({
+            text: name,
+            subtitle: desc,
+            category: "63 TỈNH THÀNH CŨ",
+            subtitleLabel: "ĐƠN VỊ HÀNH CHÍNH CŨ"
+          }))
+        },
+        districts: {
+          label: "Quận / Huyện / Thị xã (Cũ)",
+          items: Object.entries(VN_DISTRICTS_BY_PROVINCE).flatMap(([prov, list]) =>
+            list.map(d => ({
+              text: d,
+              subtitle: `Thuộc ${prov} — Cấp huyện giai đoạn cũ`,
+              category: "QUẬN / HUYỆN CŨ",
+              subtitleLabel: "TRỰC THUỘC TỈNH / THÀNH CŨ"
+            }))
+          )
+        },
+        streets: {
+          label: "Địa chỉ & Phố đầy đủ",
+          items: VN_STREETS_FULL.map(([addr, desc]) => ({
+            text: addr,
+            subtitle: desc,
+            category: "PHỐ & ĐỊA CHỈ CŨ",
+            subtitleLabel: "THÔNG TIN ĐỊA DANH"
+          }))
+        },
+        sentences: {
+          label: "Câu Tiếng Việt luyện dấu",
+          items: VN_SENTENCES.map(([sent, note]) => ({
+            text: sent,
+            subtitle: note,
+            category: "CÂU TIẾNG VIỆT",
+            subtitleLabel: "MỤC TIÊU LUYỆN TẬP"
+          }))
+        }
+      },
+      en: {
+        words: {
+          label: "Từ đơn (1.000+ từ)",
+          items: buildEnglishVocabDeck()
+        },
+        sentences: {
+          label: "Câu quen thuộc (1.000+ câu)",
+          items: buildEnglishSentencesDeck()
+        }
+      }
+    };
+
+    /* ==========================================================================
+       5. WEB AUDIO API — MINIMALIST MECHANICAL KEYSTROKE SOUND
+       ========================================================================== */
+    let audioCtx = null;
+    function playKeySound(type = 'key') {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (type === 'key') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520 + Math.random() * 80, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.025);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.06);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        } else if (type === 'complete') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        }
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      } catch (e) {
+        // Ignore audio errors if blocked
+      }
+    }
+
+    /* ==========================================================================
+       6. APPLICATION STATE & PERSISTENCE
+       ========================================================================== */
+    const STORAGE_KEY = 'type3d_monochrome_prefs_v1';
+
+    const state = {
+      lang: 'vn',               // 'vn' | 'en'
+      submode: 'provinces',     // vn: provinces|districts|streets|sentences, en: words|sentences
+      theme: 'dark',            // 'dark' | 'light'
+      soundEnabled: MOTION_CONFIG.enableSoundByDefault,
+      tiltEnabled: MOTION_CONFIG.enableTiltByDefault,
+      shuffle: true,
+      autoNextMs: MOTION_CONFIG.defaultAutoNextMs,
+      meaningMode: 'always',    // 'always' | 'after'
+
+      // Deck navigation
+      activeDeck: [],
+      currentIndex: 0,
+      currentItem: null,
+
+      // Typing & IME sync state
+      isComposing: false,
+      isCompleted: false,
+      isTransitioning: false,
+      itemStartTime: null,
+      itemTimerRaf: null,
+      autoNextTimer: null,
+      countdownRaf: null,
+
+      // Session telemetry
+      totalCorrectChars: 0,
+      totalKeystrokes: 0,
+      totalTypingTimeMs: 0,
+      completedCount: 0,
+      streak: 0,
+      bestWpm: 0,
+      lastItemTimeSec: 0,
+      history: []
+    };
+
+    function loadPreferences() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (saved.theme) state.theme = saved.theme;
+        if (typeof saved.soundEnabled === 'boolean') state.soundEnabled = saved.soundEnabled;
+        if (typeof saved.tiltEnabled === 'boolean') state.tiltEnabled = saved.tiltEnabled;
+        if (typeof saved.shuffle === 'boolean') state.shuffle = saved.shuffle;
+        if (typeof saved.autoNextMs === 'number') state.autoNextMs = saved.autoNextMs;
+        if (saved.meaningMode) state.meaningMode = saved.meaningMode;
+        if (typeof saved.bestWpm === 'number') state.bestWpm = saved.bestWpm;
+      } catch (e) {}
+    }
+
+    function savePreferences() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          theme: state.theme,
+          soundEnabled: state.soundEnabled,
+          tiltEnabled: state.tiltEnabled,
+          shuffle: state.shuffle,
+          autoNextMs: state.autoNextMs,
+          meaningMode: state.meaningMode,
+          bestWpm: state.bestWpm
+        }));
+      } catch (e) {}
+    }
+
+    /* ==========================================================================
+       7. DOM ELEMENTS
+       ========================================================================== */
+    const el = {
+      html: document.documentElement,
+      imeInput: document.getElementById('ime-input'),
+      stage: document.getElementById('typing-stage'),
+      card: document.getElementById('typing-card'),
+      targetText: document.getElementById('target-text'),
+      caret: document.getElementById('gliding-caret'),
+      cardBadge: document.getElementById('card-badge'),
+      cardCategory: document.getElementById('card-category'),
+      cardSubtitleWrap: document.getElementById('card-subtitle-wrap'),
+      cardSubtitleLabel: document.getElementById('card-subtitle-label'),
+      cardSubtitle: document.getElementById('card-subtitle'),
+      itemTimer: document.getElementById('item-timer'),
+      itemStatus: document.getElementById('item-status'),
+      itemResultBox: document.getElementById('item-result-box'),
+      itemWpmBadge: document.getElementById('item-wpm-badge'),
+      manualNextHint: document.getElementById('manual-next-hint'),
+      focusHint: document.getElementById('focus-hint'),
+      countdownContainer: document.getElementById('countdown-container'),
+      countdownFill: document.getElementById('countdown-bar-fill'),
+
+      modeVn: document.getElementById('mode-vn'),
+      modeEn: document.getElementById('mode-en'),
+      submodeContainer: document.getElementById('submode-container'),
+      meaningControl: document.getElementById('meaning-control'),
+      deckBadge: document.getElementById('deck-badge'),
+      deckProgress: document.getElementById('deck-progress'),
+
+      btnSound: document.getElementById('btn-sound'),
+      soundLabel: document.getElementById('sound-label'),
+      btnTilt: document.getElementById('btn-tilt'),
+      tiltLabel: document.getElementById('tilt-label'),
+      btnOrder: document.getElementById('btn-order'),
+      orderLabel: document.getElementById('order-label'),
+      btnTheme: document.getElementById('btn-theme'),
+      themeLabel: document.getElementById('theme-label'),
+      btnSkip: document.getElementById('btn-skip'),
+      btnResetStats: document.getElementById('btn-reset-stats'),
+
+      syncLed: document.getElementById('sync-led'),
+      lastKeyDisplay: document.getElementById('last-key-display'),
+      keyLatency: document.getElementById('key-latency'),
+      imeState: document.getElementById('ime-state'),
+      bestWpm: document.getElementById('best-wpm'),
+
+      statWpm: document.getElementById('stat-wpm'),
+      statCpm: document.getElementById('stat-cpm'),
+      statAcc: document.getElementById('stat-acc'),
+      statLastTime: document.getElementById('stat-last-time'),
+      statStreak: document.getElementById('stat-streak'),
+      statCompleted: document.getElementById('stat-completed'),
+      historyStrip: document.getElementById('history-strip')
+    };
+
+    /* ==========================================================================
+       8. DECK MANAGEMENT & UI RENDERING
+       ========================================================================== */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function applyTheme() {
+      if (state.theme === 'light') {
+        el.html.classList.add('light-paper');
+        el.themeLabel.textContent = 'TRẮNG';
+      } else {
+        el.html.classList.remove('light-paper');
+        el.themeLabel.textContent = 'ĐEN';
+      }
+    }
+
+    function syncControlButtons() {
+      el.soundLabel.textContent = state.soundEnabled ? 'BẬT' : 'TẮT';
+      el.tiltLabel.textContent = state.tiltEnabled ? 'BẬT' : 'PHẲNG';
+      el.orderLabel.textContent = state.shuffle ? 'NGẪU NHIÊN' : 'TUẦN TỰ';
+      el.bestWpm.textContent = state.bestWpm;
+
+      document.querySelectorAll('.delay-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.delay) === state.autoNextMs);
+      });
+
+      document.querySelectorAll('.meaning-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.meaning === state.meaningMode);
+      });
+
+      el.modeVn.classList.toggle('active', state.lang === 'vn');
+      el.modeEn.classList.toggle('active', state.lang === 'en');
+      el.meaningControl.classList.toggle('hidden', state.lang !== 'en');
+      el.meaningControl.classList.toggle('flex', state.lang === 'en');
+    }
+
+    function renderSubmodes() {
+      const group = DECKS[state.lang];
+      el.submodeContainer.innerHTML = '';
+      for (const [key, info] of Object.entries(group)) {
+        const btn = document.createElement('button');
+        btn.className = `mono-btn px-3 py-1.5 rounded-lg text-xs ${state.submode === key ? 'active' : ''}`;
+        btn.textContent = `${info.label} (${info.items.length.toLocaleString('vi-VN')})`;
+        btn.addEventListener('click', () => {
+          state.submode = key;
+          loadDeck();
+          focusInput();
+        });
+        el.submodeContainer.appendChild(btn);
+      }
+    }
+
+    function loadDeck() {
+      cancelPendingNext();
+      const rawItems = DECKS[state.lang][state.submode].items;
+      state.activeDeck = state.shuffle ? shuffleArray(rawItems) : [...rawItems];
+      state.currentIndex = 0;
+
+      // Update deck badge
+      if (state.lang === 'vn') {
+        const totalDistricts = DECKS.vn.districts.items.length;
+        el.deckBadge.textContent = `63 tỉnh & ${totalDistricts}+ huyện cũ`;
+      } else {
+        const count = rawItems.length.toLocaleString('vi-VN');
+        el.deckBadge.textContent = state.submode === 'words' ? `${count} từ vựng` : `${count} câu song ngữ`;
+      }
+
+      renderSubmodes();
+      syncControlButtons();
+      presentItem(false);
+    }
+
+    /* ==========================================================================
+       9. 3D CARD PRESENTATION & STAGGERED REVEAL
+       ========================================================================== */
+    function cancelPendingNext() {
+      if (state.autoNextTimer) {
+        clearTimeout(state.autoNextTimer);
+        state.autoNextTimer = null;
+      }
+      if (state.countdownRaf) {
+        cancelAnimationFrame(state.countdownRaf);
+        state.countdownRaf = null;
+      }
+      if (state.itemTimerRaf) {
+        cancelAnimationFrame(state.itemTimerRaf);
+        state.itemTimerRaf = null;
+      }
+      el.countdownContainer.style.opacity = '0';
+      el.countdownFill.style.transform = 'scaleX(0)';
+    }
+
+    function presentItem(with3DTransition = true) {
+      cancelPendingNext();
+      state.isCompleted = false;
+      state.itemStartTime = null;
+      el.imeInput.value = '';
+      el.itemTimer.textContent = '0.00s';
+      el.itemStatus.textContent = 'Sẵn sàng';
+      el.itemResultBox.classList.add('hidden');
+      el.itemResultBox.classList.remove('flex');
+      el.manualNextHint.classList.add('hidden');
+
+      if (state.currentIndex >= state.activeDeck.length) {
+        state.activeDeck = state.shuffle ? shuffleArray(DECKS[state.lang][state.submode].items) : [...DECKS[state.lang][state.submode].items];
+        state.currentIndex = 0;
+      }
+
+      state.currentItem = state.activeDeck[state.currentIndex];
+      el.deckProgress.textContent = `${(state.currentIndex + 1).toLocaleString('vi-VN')} / ${state.activeDeck.length.toLocaleString('vi-VN')}`;
+
+      const applyContent = () => {
+        // Reset stagger classes
+        el.targetText.classList.remove('revealed');
+        el.cardBadge.classList.remove('revealed');
+        el.cardSubtitleWrap.classList.remove('revealed');
+
+        // Populate text spans
+        el.cardCategory.textContent = state.currentItem.category;
+        el.cardSubtitleLabel.textContent = state.currentItem.subtitleLabel;
+        el.cardSubtitle.textContent = state.currentItem.subtitle;
+
+        // English Meaning visibility mode
+        if (state.lang === 'en' && state.meaningMode === 'after') {
+          el.cardSubtitleWrap.classList.add('hidden-meaning');
+          el.cardSubtitleWrap.classList.remove('unfolded');
+        } else {
+          el.cardSubtitleWrap.classList.remove('hidden-meaning');
+          el.cardSubtitleWrap.classList.add('unfolded');
+        }
+
+        // Render character spans
+        const chars = Array.from(state.currentItem.text);
+        el.targetText.innerHTML = chars
+          .map((ch, i) => `<span class="char-span" data-idx="${i}">${ch === ' ' ? ' ' : escapeHtml(ch)}</span>`)
+          .join('');
+
+        // Staggered reveal timeline: 0ms target text -> 70ms badge -> 130ms subtitle
+        requestAnimationFrame(() => {
+          el.targetText.classList.add('revealed');
+          updateCaretPosition(0);
+          setTimeout(() => el.cardBadge.classList.add('revealed'), MOTION_CONFIG.staggerBadgeMs);
+          setTimeout(() => el.cardSubtitleWrap.classList.add('revealed'), MOTION_CONFIG.staggerSubtitleMs);
+        });
+      };
+
+      if (!with3DTransition) {
+        applyContent();
+        return;
+      }
+
+      // 3D Exit -> Swap -> 3D Enter
+      state.isTransitioning = true;
+      el.card.classList.add('card-exit');
+
+      setTimeout(() => {
+        el.card.classList.remove('card-exit');
+        el.card.classList.add('card-enter-prepare');
+        applyContent();
+
+        // Force reflow
+        void el.card.offsetWidth;
+
+        el.card.classList.remove('card-enter-prepare');
+        el.card.classList.add('card-enter-active');
+
+        setTimeout(() => {
+          el.card.classList.remove('card-enter-active');
+          state.isTransitioning = false;
+          updateCaretPosition(0);
+        }, 320);
+      }, MOTION_CONFIG.cardExitDurationMs);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    /* ==========================================================================
+       10. SMOOTH GLIDING CARET POSITIONING
+       ========================================================================== */
+    function updateCaretPosition(charIndex) {
+      const spans = el.targetText.querySelectorAll('.char-span');
+      if (!spans.length) return;
+
+      el.caret.classList.toggle('idle', charIndex === 0 && !state.itemStartTime);
+
+      if (charIndex < spans.length) {
+        const span = spans[charIndex];
+        const x = span.offsetLeft;
+        const y = span.offsetTop;
+        const h = span.offsetHeight || 36;
+        el.caret.style.height = `${h}px`;
+        el.caret.style.transform = `translate3d(${x - 1}px, ${y}px, 0)`;
+      } else {
+        const last = spans[spans.length - 1];
+        const x = last.offsetLeft + last.offsetWidth;
+        const y = last.offsetTop;
+        const h = last.offsetHeight || 36;
+        el.caret.style.height = `${h}px`;
+        el.caret.style.transform = `translate3d(${x + 1}px, ${y}px, 0)`;
+      }
+    }
+
+    /* ==========================================================================
+       11. VIETNAMESE IME & KEYSTROKE SYNCHRONIZATION ENGINE
+       ========================================================================== */
+    function startStopwatchIfNeeded() {
+      if (state.itemStartTime !== null) return;
+      state.itemStartTime = performance.now();
+      el.itemStatus.textContent = 'Đang gõ...';
+
+      const tick = () => {
+        if (state.isCompleted || state.itemStartTime === null) return;
+        const elapsed = (performance.now() - state.itemStartTime) / 1000;
+        el.itemTimer.textContent = `${elapsed.toFixed(2)}s`;
+        state.itemTimerRaf = requestAnimationFrame(tick);
+      };
+      state.itemTimerRaf = requestAnimationFrame(tick);
+    }
+
+    function evaluateInput(fromComposition = false) {
+      if (state.isCompleted || state.isTransitioning || !state.currentItem) return;
+
+      // Normalize to NFC so macOS NFD & Windows NFC Vietnamese diacritics match 100%
+      const targetStr = state.currentItem.text.normalize('NFC');
+      const typedStr = el.imeInput.value.normalize('NFC');
+
+      const targetChars = Array.from(targetStr);
+      const typedChars = Array.from(typedStr);
+      const spans = el.targetText.querySelectorAll('.char-span');
+
+      if (typedChars.length > 0) {
+        startStopwatchIfNeeded();
+      }
+
+      let hasError = false;
+      let correctPrefix = 0;
+
+      for (let i = 0; i < targetChars.length; i++) {
+        const span = spans[i];
+        span.classList.remove('correct', 'error', 'composing');
+
+        if (i < typedChars.length) {
+          if (typedChars[i] === targetChars[i]) {
+            span.classList.add('correct');
+            if (!hasError) correctPrefix++;
+          } else {
+            // If IME is actively composing the last character(s), show dotted underline instead of error
+            if (state.isComposing && i >= typedChars.length - 2) {
+              span.classList.add('composing');
+            } else {
+              span.classList.add('error');
+              hasError = true;
+            }
+          }
+        }
+      }
+
+      // If user typed beyond target length
+      if (typedChars.length > targetChars.length && !state.isComposing) {
+        hasError = true;
+      }
+
+      if (hasError && !fromComposition) {
+        playKeySound('error');
+        el.card.classList.remove('shake-error');
+        void el.card.offsetWidth;
+        el.card.classList.add('shake-error');
+      } else if (typedChars.length > 0 && !fromComposition) {
+        playKeySound('key');
+      }
+
+      updateCaretPosition(Math.min(typedChars.length, targetChars.length));
+
+      // Check exact completion (only when not mid-IME composition)
+      if (!state.isComposing && typedStr === targetStr) {
+        handleItemComplete(targetChars.length);
+      }
+    }
+
+    function handleItemComplete(charCount) {
+      state.isCompleted = true;
+      const elapsedMs = Math.max(80, performance.now() - (state.itemStartTime || performance.now()));
+      const elapsedSec = elapsedMs / 1000;
+      if (state.itemTimerRaf) cancelAnimationFrame(state.itemTimerRaf);
+
+      playKeySound('complete');
+
+      // Item WPM (standard 5 chars = 1 word)
+      const itemWpm = Math.round((charCount / 5) / (elapsedMs / 60000));
+
+      // Update global telemetry
+      state.totalCorrectChars += charCount;
+      state.totalTypingTimeMs += elapsedMs;
+      state.completedCount += 1;
+      state.streak += 1;
+      state.lastItemTimeSec = elapsedSec;
+      if (itemWpm > state.bestWpm) {
+        state.bestWpm = itemWpm;
+        savePreferences();
+      }
+
+      // Unfold hidden English meaning smoothly in 3D
+      if (state.lang === 'en' && state.meaningMode === 'after') {
+        el.cardSubtitleWrap.classList.remove('hidden-meaning');
+        el.cardSubtitleWrap.classList.add('unfolded');
+      }
+
+      // Update card status
+      el.itemTimer.textContent = `${elapsedSec.toFixed(2)}s`;
+      el.itemStatus.textContent = 'Hoàn thành';
+      el.itemWpmBadge.textContent = `${itemWpm} WPM`;
+      el.itemResultBox.classList.remove('hidden');
+      el.itemResultBox.classList.add('flex');
+
+      // Add to recent history
+      state.history.unshift({
+        text: state.currentItem.text,
+        time: elapsedSec.toFixed(2),
+        wpm: itemWpm
+      });
+      if (state.history.length > 8) state.history.pop();
+
+      updateStatsUI();
+      renderHistory();
+
+      // Schedule next item based on Auto-Next Delay setting
+      if (state.autoNextMs === 0) {
+        advanceToNext();
+      } else if (state.autoNextMs > 0) {
+        el.manualNextHint.classList.remove('hidden');
+        startCountdownBar(state.autoNextMs);
+        state.autoNextTimer = setTimeout(() => {
+          advanceToNext();
+        }, state.autoNextMs);
+      } else {
+        // Manual mode (-1)
+        el.manualNextHint.classList.remove('hidden');
+      }
+    }
+
+    function startCountdownBar(durationMs) {
+      el.countdownContainer.style.opacity = '1';
+      const start = performance.now();
+
+      const animateBar = (now) => {
+        const progress = Math.min(1, (now - start) / durationMs);
+        el.countdownFill.style.transform = `scaleX(${1 - progress})`;
+        if (progress < 1 && state.isCompleted) {
+          state.countdownRaf = requestAnimationFrame(animateBar);
+        }
+      };
+      state.countdownRaf = requestAnimationFrame(animateBar);
+    }
+
+    function advanceToNext() {
+      state.currentIndex += 1;
+      presentItem(true);
+    }
+
+    function skipCurrentItem() {
+      state.streak = 0;
+      updateStatsUI();
+      advanceToNext();
+      focusInput();
+    }
+
+    /* ==========================================================================
+       12. TELEMETRY & HISTORY UI
+       ========================================================================== */
+    function updateStatsUI() {
+      const minutes = state.totalTypingTimeMs / 60000;
+      const wpm = minutes > 0 ? Math.round((state.totalCorrectChars / 5) / minutes) : 0;
+      const cpm = minutes > 0 ? Math.round(state.totalCorrectChars / minutes) : 0;
+      const acc = state.totalKeystrokes > 0
+        ? Math.min(100, Math.round((state.totalCorrectChars / state.totalKeystrokes) * 100))
+        : 100;
+
+      el.statWpm.textContent = wpm;
+      el.statCpm.textContent = cpm;
+      el.statAcc.textContent = `${acc}%`;
+      el.statLastTime.textContent = `${state.lastItemTimeSec.toFixed(2)}s`;
+      el.statStreak.textContent = state.streak;
+      el.statCompleted.textContent = state.completedCount;
+      el.bestWpm.textContent = state.bestWpm;
+    }
+
+    function renderHistory() {
+      if (!state.history.length) {
+        el.historyStrip.innerHTML = `
+          <div class="col-span-full text-xs font-mono py-3 text-center border border-dashed hairline rounded-xl" style="color: var(--text-secondary);">
+            Chưa có mục nào hoàn thành. Hãy bắt đầu gõ ngay!
+          </div>`;
+        return;
+      }
+
+      el.historyStrip.innerHTML = state.history.map(item => `
+        <div class="px-3 py-2 rounded-xl border hairline surface flex items-center justify-between gap-2">
+          <span class="text-xs truncate font-medium" title="${escapeHtml(item.text)}">${escapeHtml(item.text)}</span>
+          <span class="text-[11px] font-mono shrink-0" style="color: var(--text-secondary);">${item.time}s • ${item.wpm}</span>
+        </div>
+      `).join('');
+    }
+
+    /* ==========================================================================
+       13. EVENT LISTENERS (IME, KEYBOARD, 3D TILT, CONTROLS)
+       ========================================================================== */
+    function focusInput() {
+      el.imeInput.focus({ preventScroll: true });
+      el.card.classList.add('is-focused');
+      el.focusHint.classList.add('hidden');
+    }
+
+    // Focus handling
+    el.stage.addEventListener('click', focusInput);
+    el.focusHint.addEventListener('click', focusInput);
+
+    el.imeInput.addEventListener('focus', () => {
+      el.card.classList.add('is-focused');
+      el.focusHint.classList.add('hidden');
+    });
+
+    el.imeInput.addEventListener('blur', () => {
+      el.card.classList.remove('is-focused');
+      el.focusHint.classList.remove('hidden');
+    });
+
+    // Global keydown for auto-focus, Tab skip, Enter/Space skip during wait, and latency sync
+    let lastKeydownTime = 0;
+    window.addEventListener('keydown', (e) => {
+      const now = performance.now();
+
+      // Update live keystroke sync bar
+      const displayKey = e.key === ' ' ? 'SPACE' : e.key.toUpperCase();
+      el.lastKeyDisplay.textContent = displayKey;
+      el.syncLed.style.opacity = '1';
+      el.syncLed.style.transform = 'scale(1.35)';
+      setTimeout(() => {
+        el.syncLed.style.opacity = '0.35';
+        el.syncLed.style.transform = 'scale(1)';
+      }, 90);
+
+      if (lastKeydownTime > 0) {
+        const delta = Math.round(now - lastKeydownTime);
+        if (delta < 2000) el.keyLatency.textContent = `${delta} ms`;
+      }
+      lastKeydownTime = now;
+
+      // Tab to skip anytime
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        skipCurrentItem();
+        return;
+      }
+
+      // Enter or Space during post-completion pause immediately advances
+      if (state.isCompleted && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        advanceToNext();
+        return;
+      }
+
+      // Auto-focus invisible input on printable key press
+      if (document.activeElement !== el.imeInput && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+        focusInput();
+      }
+
+      // Count keystrokes for accuracy (excluding modifiers & navigation)
+      if (!state.isCompleted && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+        state.totalKeystrokes += 1;
+      }
+    });
+
+    // Vietnamese IME Composition Events
+    el.imeInput.addEventListener('compositionstart', () => {
+      state.isComposing = true;
+      el.imeState.textContent = 'ĐANG GHÉP DẤU';
+    });
+
+    el.imeInput.addEventListener('compositionupdate', () => {
+      state.isComposing = true;
+      evaluateInput(true);
+    });
+
+    el.imeInput.addEventListener('compositionend', () => {
+      state.isComposing = false;
+      el.imeState.textContent = 'SẴN SÀNG';
+      evaluateInput(false);
+    });
+
+    el.imeInput.addEventListener('input', () => {
+      evaluateInput(state.isComposing);
+    });
+
+    // Interactive 3D Tilt on Typing Card
+    el.stage.addEventListener('mousemove', (e) => {
+      if (!state.tiltEnabled || state.isTransitioning) return;
+      const rect = el.card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      const rotX = (-y * MOTION_CONFIG.maxTiltDeg * 2).toFixed(2);
+      const rotY = (x * MOTION_CONFIG.maxTiltDeg * 2).toFixed(2);
+      el.card.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) translate3d(0, 0, 0)`;
+    });
+
+    el.stage.addEventListener('mouseleave', () => {
+      if (!state.isTransitioning) {
+        el.card.style.transform = 'rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0)';
+      }
+    });
+
+    // Mode Switchers
+    el.modeVn.addEventListener('click', () => {
+      if (state.lang === 'vn') return;
+      state.lang = 'vn';
+      state.submode = 'provinces';
+      loadDeck();
+      focusInput();
+    });
+
+    el.modeEn.addEventListener('click', () => {
+      if (state.lang === 'en') return;
+      state.lang = 'en';
+      state.submode = 'words';
+      loadDeck();
+      focusInput();
+    });
+
+    // Delay Buttons
+    document.querySelectorAll('.delay-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.autoNextMs = Number(btn.dataset.delay);
+        savePreferences();
+        syncControlButtons();
+        focusInput();
+      });
+    });
+
+    // Meaning Mode Buttons
+    document.querySelectorAll('.meaning-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.meaningMode = btn.dataset.meaning;
+        savePreferences();
+        syncControlButtons();
+        // Immediately apply to current card if in EN mode
+        if (state.lang === 'en' && !state.isCompleted) {
+          if (state.meaningMode === 'after') {
+            el.cardSubtitleWrap.classList.add('hidden-meaning');
+            el.cardSubtitleWrap.classList.remove('unfolded');
+          } else {
+            el.cardSubtitleWrap.classList.remove('hidden-meaning');
+            el.cardSubtitleWrap.classList.add('unfolded');
+          }
+        }
+        focusInput();
+      });
+    });
+
+    // Utility Buttons
+    el.btnSound.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      savePreferences();
+      syncControlButtons();
+      focusInput();
+    });
+
+    el.btnTilt.addEventListener('click', () => {
+      state.tiltEnabled = !state.tiltEnabled;
+      if (!state.tiltEnabled) {
+        el.card.style.transform = 'rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0)';
+      }
+      savePreferences();
+      syncControlButtons();
+      focusInput();
+    });
+
+    el.btnOrder.addEventListener('click', () => {
+      state.shuffle = !state.shuffle;
+      savePreferences();
+      loadDeck();
+      focusInput();
+    });
+
+    el.btnTheme.addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      savePreferences();
+      focusInput();
+    });
+
+    el.btnSkip.addEventListener('click', skipCurrentItem);
+
+    el.btnResetStats.addEventListener('click', () => {
+      state.totalCorrectChars = 0;
+      state.totalKeystrokes = 0;
+      state.totalTypingTimeMs = 0;
+      state.completedCount = 0;
+      state.streak = 0;
+      state.lastItemTimeSec = 0;
+      state.history = [];
+      updateStatsUI();
+      renderHistory();
+      focusInput();
+    });
+
+    // Recalculate caret on window resize
+    window.addEventListener('resize', () => {
+      const len = Array.from(el.imeInput.value.normalize('NFC')).length;
+      updateCaretPosition(len);
+    });
+
+    /* ==========================================================================
+       14. INITIALIZE APP
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreferences();
+      applyTheme();
+      syncControlButtons();
+      loadDeck();
+      updateStatsUI();
+      renderHistory();
+      setTimeout(focusInput, 120);
+    });
+  </script>
+</body>
+</html>
